@@ -906,19 +906,18 @@ async function buildMemberCardSvg(member, indexLabel, avatarUri, isFullWidth, th
 }
 
 /**
- * Wraps light/dark card images (via GitHub #gh-dark-mode-only / #gh-light-mode-only)
- * inside a clickable GitHub profile link when username exists.
+ * Wraps a card <picture> inside a clickable GitHub profile link when username exists.
  */
 function renderCardHtml(cardMeta) {
   const widthAttr = cardMeta.isFullWidth ? "100%" : "408";
-  const imgs = `<img src="./assets/cards/${cardMeta.darkFile}#gh-dark-mode-only" width="${widthAttr}" alt="${cardMeta.member.name}" /><img src="./assets/cards/${cardMeta.lightFile}#gh-light-mode-only" width="${widthAttr}" alt="${cardMeta.member.name}" />`;
+  const picture = `<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/${cardMeta.darkFile}" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/${cardMeta.lightFile}" /><img src="./assets/cards/${cardMeta.lightFile}" width="${widthAttr}" alt="${cardMeta.member.name}" /></picture>`;
 
   if (cardMeta.member.username) {
     const cleanUser = encodeURIComponent(cardMeta.member.username.trim().replace(/^@/, ""));
-    return `<a href="https://github.com/${cleanUser}">${imgs}</a>`;
+    return `<a href="https://github.com/${cleanUser}">${picture}</a>`;
   }
 
-  return imgs;
+  return picture;
 }
 
 /**
