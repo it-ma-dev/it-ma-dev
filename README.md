@@ -23,25 +23,28 @@ Our mission is to build and maintain reliable internal software, operational pla
   </picture>
 </div>
 
-```mermaid
-flowchart LR
-    Channels["Dealer & Customer Touchpoints"] --> Gateway["API & Integration Layer"]
-    Gateway --> Core["Core Operational Services"]
-    Core --> Data[("Operational Data & Reporting")]
-    Ops["IT Support & Field Operations"] -. "Feedback & Reliability" .-> Channels
-```
-
 ---
 
 ## Core Tech Stack
 
-<kbd>Laravel</kbd> <kbd>Inertia</kbd> <kbd>React</kbd> <kbd>React Native</kbd> <kbd>Expo</kbd> <kbd>Go</kbd>
+**Application & Mobile**
 
-| Layer | Technologies | Responsibility |
-| :--- | :--- | :--- |
-| **Backend & Services** | `PHP`, `Laravel`, `Go` | Core business APIs, integration services, background workers |
-| **Web & Mobile** | `Inertia`, `React`, `React Native`, `Expo` | Operational web portals, mobile apps, and internal tooling |
-| **Operations & Support** | Infrastructure & Monitoring | Deployment stability, network operations, dealer field support |
+![Laravel](https://img.shields.io/badge/Laravel-%23FF2D20.svg?style=flat&logo=laravel&logoColor=white)
+![Inertia](https://img.shields.io/badge/Inertia-%239553E9.svg?style=flat&logo=inertia&logoColor=white)
+![React](https://img.shields.io/badge/React-%2320232a.svg?style=flat&logo=react&logoColor=%2361DAFB)
+![React Native](https://img.shields.io/badge/React_Native-%2320232a.svg?style=flat&logo=react&logoColor=%2361DAFB)
+![Expo](https://img.shields.io/badge/Expo-%23000020.svg?style=flat&logo=expo&logoColor=white)
+![Go](https://img.shields.io/badge/Go-%2300ADD8.svg?style=flat&logo=go&logoColor=white)
+
+**Data, Infrastructure & Delivery**
+
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-%234169E1.svg?style=flat&logo=postgresql&logoColor=white)
+![MySQL](https://img.shields.io/badge/MySQL-%234479A1.svg?style=flat&logo=mysql&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-%23DC382D.svg?style=flat&logo=redis&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-%232496ED.svg?style=flat&logo=docker&logoColor=white)
+![Nginx](https://img.shields.io/badge/Nginx-%23009639.svg?style=flat&logo=nginx&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-%23FCC624.svg?style=flat&logo=linux&logoColor=black)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-%232088FF.svg?style=flat&logo=githubactions&logoColor=white)
 
 ---
 
