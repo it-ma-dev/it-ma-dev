@@ -16,43 +16,23 @@ const HALF_CARD_WIDTH = 414;
 const LINK_START_MARKER = "<!-- TEAM-LINKS:START -->";
 const LINK_END_MARKER = "<!-- TEAM-LINKS:END -->";
 
-const THEMES = {
-  light: {
-    canvas: "#f8fafc",
-    card: "#ffffff",
-    cardAlt: "#f1f5f9",
-    border: "#dce2ec",
-    innerBorder: "#cbd5e1",
-    text: "#0f172a",
-    muted: "#475569",
-    subtle: "#475569",
-    accent: "#c81e24",
-    crestFill: "#0f172a",
-    isoPlate: "#f1f5f9",
-    isoStroke: "#94a3b8",
-    isoSideL: "#e2e8f0",
-    isoSideR: "#cbd5e1",
-    isoNode: "#ffffff",
-    isoTrack: "#cbd5e1",
-  },
-  dark: {
-    canvas: "#0d1117",
-    card: "#161b22",
-    cardAlt: "#1f2630",
-    border: "#30363d",
-    innerBorder: "#3d444d",
-    text: "#f0f6fc",
-    muted: "#94a3b8",
-    subtle: "#94a3b8",
-    accent: "#c81e24",
-    crestFill: "#f0f6fc",
-    isoPlate: "#1f2630",
-    isoStroke: "#475569",
-    isoSideL: "#161b22",
-    isoSideR: "#0d1117",
-    isoNode: "#262e3a",
-    isoTrack: "#3d444d",
-  },
+const LIGHT_THEME = {
+  canvas: "#ffffff",
+  card: "#ffffff",
+  cardAlt: "#f6f8fa",
+  border: "#d0d7de",
+  innerBorder: "#cbd5e1",
+  text: "#0f172a",
+  muted: "#475569",
+  subtle: "#475569",
+  accent: "#c81e24",
+  crestFill: "#0f172a",
+  isoPlate: "#f8fafc",
+  isoStroke: "#94a3b8",
+  isoSideL: "#e2e8f0",
+  isoSideR: "#cbd5e1",
+  isoNode: "#ffffff",
+  isoTrack: "#cbd5e1",
 };
 
 /**
@@ -906,18 +886,18 @@ async function buildMemberCardSvg(member, indexLabel, avatarUri, isFullWidth, th
 }
 
 /**
- * Wraps a card <picture> inside a clickable GitHub profile link when username exists.
+ * Wraps a light-mode card SVG inside a clickable GitHub profile link when username exists.
  */
 function renderCardHtml(cardMeta) {
   const widthAttr = cardMeta.isFullWidth ? "100%" : "408";
-  const picture = `<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/${cardMeta.darkFile}" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/${cardMeta.lightFile}" /><img src="./assets/cards/${cardMeta.lightFile}" width="${widthAttr}" alt="${cardMeta.member.name}" /></picture>`;
+  const img = `<img src="./assets/cards/${cardMeta.file}" width="${widthAttr}" alt="${cardMeta.member.name}" />`;
 
   if (cardMeta.member.username) {
     const cleanUser = encodeURIComponent(cardMeta.member.username.trim().replace(/^@/, ""));
-    return `<a href="https://github.com/${cleanUser}">${picture}</a>`;
+    return `<a href="https://github.com/${cleanUser}">${img}</a>`;
   }
 
-  return picture;
+  return img;
 }
 
 /**
@@ -993,9 +973,9 @@ async function main() {
   await fs.rm(CARDS_DIR, { recursive: true, force: true });
   await fs.mkdir(CARDS_DIR, { recursive: true });
 
-  // Clean up legacy combined team SVGs if present
+  // Clean up legacy dual-theme SVGs if present
   await Promise.all(
-    ["team-light.svg", "team-dark.svg"].map((f) =>
+    ["hero-light.svg", "hero-dark.svg", "flow-light.svg", "flow-dark.svg", "team-light.svg", "team-dark.svg"].map((f) =>
       fs.rm(path.join(ASSETS_DIR, f), { force: true })
     )
   );
@@ -1016,18 +996,14 @@ async function main() {
   );
   const avatarMap = new Map(avatarEntries);
 
-  const [heroLight, heroDark, flowLight, flowDark] = await Promise.all([
-    buildHeroSvg(config, activeMembers.length, logoUri, THEMES.light, fonts),
-    buildHeroSvg(config, activeMembers.length, logoUri, THEMES.dark, fonts),
-    buildFlowSvg(THEMES.light, fonts),
-    buildFlowSvg(THEMES.dark, fonts),
+  const [heroSvg, flowSvg] = await Promise.all([
+    buildHeroSvg(config, activeMembers.length, logoUri, LIGHT_THEME, fonts),
+    buildFlowSvg(LIGHT_THEME, fonts),
   ]);
 
   await Promise.all([
-    fs.writeFile(path.join(ASSETS_DIR, "hero-light.svg"), heroLight, "utf8"),
-    fs.writeFile(path.join(ASSETS_DIR, "hero-dark.svg"), heroDark, "utf8"),
-    fs.writeFile(path.join(ASSETS_DIR, "flow-light.svg"), flowLight, "utf8"),
-    fs.writeFile(path.join(ASSETS_DIR, "flow-dark.svg"), flowDark, "utf8"),
+    fs.writeFile(path.join(ASSETS_DIR, "hero.svg"), heroSvg, "utf8"),
+    fs.writeFile(path.join(ASSETS_DIR, "flow.svg"), flowSvg, "utf8"),
   ]);
 
   const cardEntries = await Promise.all(
@@ -1036,28 +1012,20 @@ async function main() {
       const isFullWidth = stage !== "engineering";
       const numStr = String(idx + 1).padStart(2, "0");
       const slug = toSafeSlug(member.username || member.name);
-      const lightFile = `${numStr}-${slug}-light.svg`;
-      const darkFile = `${numStr}-${slug}-dark.svg`;
+      const file = `${numStr}-${slug}.svg`;
       const avatarUri = avatarMap.get(member);
 
-      const [lightSvg, darkSvg] = await Promise.all([
-        buildMemberCardSvg(member, `#${numStr}`, avatarUri, isFullWidth, THEMES.light, fonts),
-        buildMemberCardSvg(member, `#${numStr}`, avatarUri, isFullWidth, THEMES.dark, fonts),
-      ]);
+      const svg = await buildMemberCardSvg(member, `#${numStr}`, avatarUri, isFullWidth, LIGHT_THEME, fonts);
+      await fs.writeFile(path.join(CARDS_DIR, file), svg, "utf8");
 
-      await Promise.all([
-        fs.writeFile(path.join(CARDS_DIR, lightFile), lightSvg, "utf8"),
-        fs.writeFile(path.join(CARDS_DIR, darkFile), darkSvg, "utf8"),
-      ]);
-
-      return { member, stage, isFullWidth, lightFile, darkFile };
+      return { member, stage, isFullWidth, file };
     })
   );
 
   await syncReadme(cardEntries);
 
   console.log(
-    `[done] Generated hero/flow SVGs + ${cardEntries.length * 2} clickable member card SVGs (${management.length} management, ${engineering.length} engineering, ${support.length} support).`
+    `[done] Generated light-only hero.svg, flow.svg + ${cardEntries.length} clickable member card SVGs (${management.length} management, ${engineering.length} engineering, ${support.length} support).`
   );
 }
 
