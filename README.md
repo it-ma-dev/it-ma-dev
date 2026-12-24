@@ -1,11 +1,12 @@
 <a href="https://menara-agung.com">
-  <img align="left" src="./assets/crest.svg" width="64" height="64" alt="Menara Agung" />
+  <img align="left" src="./assets/logo-small.png" width="64" height="64" alt="Menara Agung" />
 </a>
 
-# Menara Agung
-**Software Engineering Division** · Padang, West Sumatra
+# PT. MENARA AGUNG
 
-Internal engineering team of **PT Menara Agung**, the official Main Dealer of Honda motorcycles for West Sumatra ([menara-agung.com](https://menara-agung.com)). Our division builds and maintains internal business systems and dealer operational tools across the regional network.
+**HONDA SUMATERA BARAT** · Software Eninggering Division
+
+Internal engineering team of **PT MENARA AGUNG**, the official Main Dealer of Honda motorcycles for West Sumatra ([menara-agung.com](https://menara-agung.com)). Our division builds and maintains internal business systems and dealer operational tools across the regional network.
 
 <br />
 
@@ -45,6 +46,7 @@ Internal engineering team of **PT Menara Agung**, the official Main Dealer of Ho
 ## Engineering Team
 
 <!-- TEAM-LINKS:START -->
+
 ### Management (1)
 
 <table>
