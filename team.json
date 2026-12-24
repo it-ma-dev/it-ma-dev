@@ -3,7 +3,10 @@
   "division": "Software Engineering Division",
   "location": "Padang, West Sumatra",
   "website": "https://menara-agung.com",
-  "coreStack": ["Laravel", "Inertia", "React", "React Native", "Expo", "Go"],
+  "coreStack": {
+    "Application & Mobile": ["Laravel", "Inertia", "React", "React Native", "Expo", "Go"],
+    "Data, Infrastructure & Delivery": ["PostgreSQL", "MySQL", "Redis", "Docker", "Nginx", "Linux", "GitHub Actions"]
+  },
   "members": [
     {
       "name": "Kusnady Liong",
@@ -38,7 +41,7 @@
       "username": "Hendrasetyawan1945",
       "role": "DevOps Engineer",
       "focus": "",
-      "tag": "MAS FUAD",
+      "tag": "DevOps",
       "stage": "devops",
       "active": true
     },
@@ -84,7 +87,7 @@
       "role": "Helpdesk",
       "focus": "",
       "tag": "Helpdesk",
-      "stage": "helpdeks",
+      "stage": "support",
       "active": true
     },
     {

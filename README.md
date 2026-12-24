@@ -9,7 +9,7 @@
 
 **Menara Agung Software Engineering Division** is the internal technology and engineering team of **PT Menara Agung**, the official Main Dealer of Honda motorcycles for West Sumatra, based in Padang ([menara-agung.com](https://menara-agung.com)).
 
-Our mission is to build and maintain reliable internal software, operational platforms, and dealer service integrations that support sales, after-sales, and day-to-day operations across the regional network.
+Our division builds and maintains internal business systems and dealer operational tools across the regional network.
 
 ---
 
@@ -50,36 +50,30 @@ Our mission is to build and maintain reliable internal software, operational pla
 
 ## Engineering Team
 
-<div align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="./assets/team-dark.svg" />
-    <source media="(prefers-color-scheme: light)" srcset="./assets/team-light.svg" />
-    <img src="./assets/team-light.svg" alt="Menara Agung Engineering Roster" width="100%" />
-  </picture>
-</div>
-
-<br />
-
 <!-- TEAM-LINKS:START -->
-<details>
-<summary><b>Roster Directory & GitHub Profiles (12 active, 9 GitHub accounts)</b></summary>
+### Management (1)
 
-| # | Name | GitHub | Unit | Role | Focus |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `#01` | Kusnady Liong | Internal (Non-GitHub) | Management | IT Manager | Strategy & Dealer Alignment |
-| `#02` | Muhammad Fahrezi Rahmadani | [@muhamad-fahrezi](https://github.com/muhamad-fahrezi) | Engineering | Software Engineer | - |
-| `#03` | Trio Naldo | [@MI1Atrionaldo](https://github.com/MI1Atrionaldo) | Engineering | Software Engineer | - |
-| `#04` | Hendra Cahyo Setiawan | [@Hendrasetyawan1945](https://github.com/Hendrasetyawan1945) | Engineering | DevOps Engineer | - |
-| `#05` | Surya Sahputra | [@suryaoke](https://github.com/suryaoke) | Engineering | Software Engineer | - |
-| `#06` | Rafi Chandra | [@chandrarafi](https://github.com/chandrarafi) | Engineering | Software Engineer | - |
-| `#07` | Pramudito Metra | [@Pramtoxz](https://github.com/Pramtoxz) | Engineering | Software Engineer | - |
-| `#08` | Anjeli Masrizal Putri | [@AnjeliMasrizalPutri](https://github.com/AnjeliMasrizalPutri) | Engineering | Helpdesk | - |
-| `#09` | Orry Frasetyo | [@orrydev](https://github.com/orrydev) | Engineering | Software Engineer | - |
-| `#10` | Dzul Fauzi | [@dzulaji](https://github.com/dzulaji) | Engineering | Software Engineer | - |
-| `#11` | Rizieq Fazari | Internal (Non-GitHub) | Engineering | Software Engineer | - |
-| `#12` | Muhammad Fakhri | Internal (Non-GitHub) | IT Support | IT Support | - |
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/01-kusnady-liong-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/01-kusnady-liong-light.svg" /><img src="./assets/cards/01-kusnady-liong-light.svg" width="100%" alt="Kusnady Liong" /></picture>
 
-</details>
+### Software Engineering (9)
+
+<p>
+<a href="https://github.com/muhamad-fahrezi"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/02-muhamad-fahrezi-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/02-muhamad-fahrezi-light.svg" /><img src="./assets/cards/02-muhamad-fahrezi-light.svg" width="408" alt="Muhammad Fahrezi Rahmadani" /></picture></a>
+<a href="https://github.com/MI1Atrionaldo"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/03-mi1atrionaldo-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/03-mi1atrionaldo-light.svg" /><img src="./assets/cards/03-mi1atrionaldo-light.svg" width="408" alt="Trio Naldo" /></picture></a>
+<a href="https://github.com/Hendrasetyawan1945"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/04-hendrasetyawan1945-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/04-hendrasetyawan1945-light.svg" /><img src="./assets/cards/04-hendrasetyawan1945-light.svg" width="408" alt="Hendra Cahyo Setiawan" /></picture></a>
+<a href="https://github.com/suryaoke"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/05-suryaoke-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/05-suryaoke-light.svg" /><img src="./assets/cards/05-suryaoke-light.svg" width="408" alt="Surya Sahputra" /></picture></a>
+<a href="https://github.com/chandrarafi"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/06-chandrarafi-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/06-chandrarafi-light.svg" /><img src="./assets/cards/06-chandrarafi-light.svg" width="408" alt="Rafi Chandra" /></picture></a>
+<a href="https://github.com/Pramtoxz"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/07-pramtoxz-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/07-pramtoxz-light.svg" /><img src="./assets/cards/07-pramtoxz-light.svg" width="408" alt="Pramudito Metra" /></picture></a>
+<a href="https://github.com/orrydev"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/08-orrydev-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/08-orrydev-light.svg" /><img src="./assets/cards/08-orrydev-light.svg" width="408" alt="Orry Frasetyo" /></picture></a>
+<a href="https://github.com/dzulaji"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/09-dzulaji-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/09-dzulaji-light.svg" /><img src="./assets/cards/09-dzulaji-light.svg" width="408" alt="Dzul Fauzi" /></picture></a>
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/10-rizieq-fazari-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/10-rizieq-fazari-light.svg" /><img src="./assets/cards/10-rizieq-fazari-light.svg" width="408" alt="Rizieq Fazari" /></picture>
+</p>
+
+### IT Support & Helpdesk (2)
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/11-muhammad-fakhri-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/11-muhammad-fakhri-light.svg" /><img src="./assets/cards/11-muhammad-fakhri-light.svg" width="100%" alt="Muhammad Fakhri" /></picture>
+
+<a href="https://github.com/AnjeliMasrizalPutri"><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/12-anjelimasrizalputri-dark.svg" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/12-anjelimasrizalputri-light.svg" /><img src="./assets/cards/12-anjelimasrizalputri-light.svg" width="100%" alt="Anjeli Masrizal Putri" /></picture></a>
 <!-- TEAM-LINKS:END -->
 
 ---

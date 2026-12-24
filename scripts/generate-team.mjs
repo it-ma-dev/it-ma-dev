@@ -6,11 +6,13 @@ import satori from "satori";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 const ASSETS_DIR = path.join(ROOT_DIR, "assets");
+const CARDS_DIR = path.join(ASSETS_DIR, "cards");
 const LOCAL_IMG_DIR = path.join(ASSETS_DIR, "img");
 const TEAM_PATH = path.join(ROOT_DIR, "team.json");
 const README_PATH = path.join(ROOT_DIR, "README.md");
 
 const SVG_WIDTH = 840;
+const HALF_CARD_WIDTH = 414;
 const LINK_START_MARKER = "<!-- TEAM-LINKS:START -->";
 const LINK_END_MARKER = "<!-- TEAM-LINKS:END -->";
 
@@ -23,7 +25,7 @@ const THEMES = {
     innerBorder: "#cbd5e1",
     text: "#0f172a",
     muted: "#475569",
-    subtle: "#64748b",
+    subtle: "#475569",
     accent: "#c81e24",
     crestFill: "#0f172a",
     isoPlate: "#f1f5f9",
@@ -34,22 +36,22 @@ const THEMES = {
     isoTrack: "#cbd5e1",
   },
   dark: {
-    canvas: "#0a0c10",
-    card: "#12151c",
-    cardAlt: "#1b202b",
-    border: "#262b36",
-    innerBorder: "#30363d",
+    canvas: "#0d1117",
+    card: "#161b22",
+    cardAlt: "#1f2630",
+    border: "#30363d",
+    innerBorder: "#3d444d",
     text: "#f0f6fc",
     muted: "#94a3b8",
-    subtle: "#7d8590",
+    subtle: "#94a3b8",
     accent: "#c81e24",
     crestFill: "#f0f6fc",
-    isoPlate: "#1b212c",
-    isoStroke: "#3b4354",
-    isoSideL: "#131820",
-    isoSideR: "#0f131a",
-    isoNode: "#232a38",
-    isoTrack: "#30363d",
+    isoPlate: "#1f2630",
+    isoStroke: "#475569",
+    isoSideL: "#161b22",
+    isoSideR: "#0d1117",
+    isoNode: "#262e3a",
+    isoTrack: "#3d444d",
   },
 };
 
@@ -130,10 +132,23 @@ function normalizeStage(stage) {
   if (value.includes("manage") || value === "lead" || value === "coach") {
     return "management";
   }
-  if (value.includes("support") || value === "ops" || value.includes("field ops")) {
+  if (
+    value.includes("support") ||
+    value.includes("helpdesk") ||
+    value.includes("helpdeks") ||
+    value === "ops" ||
+    value.includes("field ops")
+  ) {
     return "support";
   }
   return "engineering";
+}
+
+function toSafeSlug(text) {
+  return String(text || "member")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "") || "member";
 }
 
 function getImageMime(filePath) {
@@ -255,66 +270,14 @@ async function resolveMemberAvatarDataUri(member) {
 }
 
 /**
- * Renders the 4 tactical corner bracket accents inside a container.
- */
-function cornerBrackets(color, size = 10, thickness = 2) {
-  return [
-    h("div", {
-      style: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: size,
-        height: size,
-        borderTop: `${thickness}px solid ${color}`,
-        borderLeft: `${thickness}px solid ${color}`,
-      },
-    }),
-    h("div", {
-      style: {
-        position: "absolute",
-        top: 0,
-        right: 0,
-        width: size,
-        height: size,
-        borderTop: `${thickness}px solid ${color}`,
-        borderRight: `${thickness}px solid ${color}`,
-      },
-    }),
-    h("div", {
-      style: {
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        width: size,
-        height: size,
-        borderBottom: `${thickness}px solid ${color}`,
-        borderLeft: `${thickness}px solid ${color}`,
-      },
-    }),
-    h("div", {
-      style: {
-        position: "absolute",
-        bottom: 0,
-        right: 0,
-        width: size,
-        height: size,
-        borderBottom: `${thickness}px solid ${color}`,
-        borderRight: `${thickness}px solid ${color}`,
-      },
-    }),
-  ];
-}
-
-/**
  * Geometric Menara Agung M crest used when no custom logo image exists.
  */
 function vectorCrest(theme) {
   return h(
     "svg",
     {
-      width: 64,
-      height: 64,
+      width: 60,
+      height: 60,
       viewBox: "0 0 64 64",
       fill: "none",
     },
@@ -324,9 +287,8 @@ function vectorCrest(theme) {
       width: 60,
       height: 60,
       rx: 6,
-      stroke: theme.accent,
+      stroke: theme.border,
       strokeWidth: 1.5,
-      strokeOpacity: 0.4,
     }),
     h("path", {
       d: "M13 47V17H22L32 33L42 17H51V47H43.5V29.5L32 46.5L20.5 29.5V47H13Z",
@@ -339,13 +301,26 @@ function vectorCrest(theme) {
   );
 }
 
+function normalizeStackGroups(coreStack) {
+  if (Array.isArray(coreStack)) {
+    return coreStack.length > 0 ? [{ label: "Core Stack", items: coreStack }] : [];
+  }
+  if (coreStack && typeof coreStack === "object") {
+    return Object.entries(coreStack)
+      .filter(([, items]) => Array.isArray(items) && items.length > 0)
+      .map(([label, items]) => ({ label, items }));
+  }
+  return [];
+}
+
 /**
- * Builds the Esports-inspired Team Crest Header SVG via Satori.
+ * Builds the Header SVG via Satori with a single restrained crimson top accent rule.
  */
 async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
-  const stackItems = config.coreStack || [];
-  const rowsEstimate = Math.max(1, Math.ceil(stackItems.join("  ").length / 32));
-  const height = 144 + (rowsEstimate > 1 ? (rowsEstimate - 1) * 26 : 0);
+  const stackGroups = normalizeStackGroups(config.coreStack);
+  const topRowHeight = 96;
+  const stackSectionHeight = stackGroups.length > 0 ? 16 + stackGroups.length * 34 : 0;
+  const height = topRowHeight + stackSectionHeight + (stackGroups.length > 0 ? 12 : 0);
 
   const node = h(
     "div",
@@ -354,8 +329,13 @@ async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
         width: SVG_WIDTH,
         height,
         display: "flex",
-        backgroundColor: theme.canvas,
-        padding: 12,
+        flexDirection: "column",
+        justifyContent: "space-between",
+        backgroundColor: theme.card,
+        border: `1px solid ${theme.border}`,
+        borderTop: `3px solid ${theme.accent}`,
+        borderRadius: 6,
+        padding: "18px 24px",
         fontFamily: "Plus Jakarta Sans",
       },
     },
@@ -363,38 +343,29 @@ async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
       "div",
       {
         style: {
-          position: "relative",
-          width: "100%",
-          height: "100%",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           gap: 16,
-          backgroundColor: theme.card,
-          border: `1px solid ${theme.border}`,
-          borderRadius: 4,
-          padding: "20px 26px",
         },
       },
-      ...cornerBrackets(theme.accent, 11, 2),
       h(
         "div",
         {
           style: {
             display: "flex",
             alignItems: "center",
-            gap: 18,
-            flexShrink: 0,
+            gap: 16,
           },
         },
         logoUri
           ? h("img", {
               src: logoUri,
-              width: 64,
-              height: 64,
+              width: 56,
+              height: 56,
               style: {
-                width: 64,
-                height: 64,
+                width: 56,
+                height: 56,
                 borderRadius: 6,
                 objectFit: "contain",
               },
@@ -406,22 +377,9 @@ async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
             style: {
               display: "flex",
               flexDirection: "column",
-              gap: 4,
+              gap: 3,
             },
           },
-          h(
-            "span",
-            {
-              style: {
-                fontFamily: "JetBrains Mono",
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: "0.14em",
-                color: theme.accent,
-              },
-            },
-            "IT-MA-DEV // OFFICIAL ROSTER"
-          ),
           h(
             "span",
             {
@@ -432,7 +390,7 @@ async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
                 color: theme.text,
               },
             },
-            "MENARA AGUNG"
+            "Menara Agung"
           ),
           h(
             "span",
@@ -443,78 +401,103 @@ async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
                 color: theme.muted,
               },
             },
-            `${config.division} // ${config.location}`
+            `${config.division} · ${config.location}`
           )
         )
       ),
       h(
-        "div",
+        "span",
         {
           style: {
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-end",
-            justifyContent: "center",
-            gap: 10,
-            maxWidth: 320,
-            flexShrink: 1,
+            fontFamily: "JetBrains Mono",
+            fontSize: 11,
+            fontWeight: 600,
+            color: theme.subtle,
+            flexShrink: 0,
           },
         },
-        h(
+        `${activeCount} active members · internal platforms`
+      )
+    ),
+    stackGroups.length > 0
+      ? h(
           "div",
           {
             style: {
               display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "flex-end",
-              gap: 6,
+              flexDirection: "column",
+              gap: 8,
+              borderTop: `1px solid ${theme.border}`,
+              paddingTop: 12,
             },
           },
-          ...stackItems.map((item) =>
+          ...stackGroups.map((group) =>
             h(
-              "span",
+              "div",
               {
                 style: {
-                  fontFamily: "JetBrains Mono",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: theme.text,
-                  backgroundColor: theme.cardAlt,
-                  border: `1px solid ${theme.innerBorder}`,
-                  borderRadius: 4,
-                  padding: "4px 9px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: 12,
                 },
               },
-              item
+              h(
+                "span",
+                {
+                  style: {
+                    fontFamily: "JetBrains Mono",
+                    fontSize: 11,
+                    fontWeight: 600,
+                    color: theme.muted,
+                    flexShrink: 0,
+                  },
+                },
+                group.label
+              ),
+              h(
+                "div",
+                {
+                  style: {
+                    display: "flex",
+                    flexWrap: "wrap",
+                    justifyContent: "flex-end",
+                    gap: 6,
+                  },
+                },
+                ...group.items.map((item) =>
+                  h(
+                    "span",
+                    {
+                      style: {
+                        fontFamily: "JetBrains Mono",
+                        fontSize: 11,
+                        fontWeight: 600,
+                        color: theme.text,
+                        backgroundColor: theme.cardAlt,
+                        border: `1px solid ${theme.innerBorder}`,
+                        borderRadius: 4,
+                        padding: "3px 9px",
+                      },
+                    },
+                    item
+                  )
+                )
+              )
             )
           )
-        ),
-        h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 600,
-              letterSpacing: "0.06em",
-              color: theme.subtle,
-            },
-          },
-          `${activeCount} ACTIVE ROSTER · INTERNAL SYSTEMS`
         )
-      )
-    )
+      : null
   );
 
   return satori(node, { width: SVG_WIDTH, height, fonts });
 }
 
 /**
- * Builds the 3D Isometric Tactical Delivery Playbook SVG.
- * Uses Satori for crisp font-path labels and injects animated isometric vectors.
+ * Builds the 3D Isometric Team Delivery Flow SVG (single focal motion element).
  */
 async function buildFlowSvg(theme, fonts) {
-  const height = 286;
+  const height = 266;
 
   const node = h(
     "div",
@@ -523,8 +506,12 @@ async function buildFlowSvg(theme, fonts) {
         width: SVG_WIDTH,
         height,
         display: "flex",
-        backgroundColor: theme.canvas,
-        padding: 12,
+        flexDirection: "column",
+        justifyContent: "space-between",
+        backgroundColor: theme.card,
+        border: `1px solid ${theme.border}`,
+        borderRadius: 6,
+        padding: "16px 24px 14px 24px",
         fontFamily: "Plus Jakarta Sans",
       },
     },
@@ -532,117 +519,93 @@ async function buildFlowSvg(theme, fonts) {
       "div",
       {
         style: {
-          position: "relative",
-          width: "100%",
-          height: "100%",
           display: "flex",
-          flexDirection: "column",
+          alignItems: "center",
           justifyContent: "space-between",
-          backgroundColor: theme.card,
-          border: `1px solid ${theme.border}`,
-          borderRadius: 4,
-          padding: "16px 24px 14px 24px",
+          borderBottom: `1px solid ${theme.border}`,
+          paddingBottom: 10,
         },
       },
-      ...cornerBrackets(theme.accent, 9, 2),
-      // Top section bar
       h(
-        "div",
+        "span",
         {
           style: {
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderBottom: `1px solid ${theme.border}`,
-            paddingBottom: 10,
+            fontSize: 13,
+            fontWeight: 700,
+            color: theme.text,
           },
         },
-        h(
-          "span",
-          {
-            style: {
-              fontSize: 13,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: theme.text,
-            },
-          },
-          "01 / TACTICAL DELIVERY PLAYBOOK"
-        ),
-        h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: theme.accent,
-            },
-          },
-          "ANIMATED VECTOR FLOW"
-        )
+        "Team Delivery Flow"
       ),
-      // Station labels placed cleanly below the injected 3D isometric graphics
       h(
-        "div",
+        "span",
         {
           style: {
-            display: "flex",
-            alignItems: "flex-end",
-            justifyContent: "space-between",
-            paddingTop: 118,
-            paddingLeft: 18,
-            paddingRight: 18,
+            fontFamily: "JetBrains Mono",
+            fontSize: 11,
+            fontWeight: 600,
+            color: theme.subtle,
           },
         },
-        h(
-          "div",
-          { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 210, gap: 2 } },
-          h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "01 STRATEGY & SPEC"),
-          h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "Management & Alignment")
-        ),
-        h(
-          "div",
-          { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 220, gap: 2 } },
-          h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "02 ENGINEERING SQUAD"),
-          h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "Build, API & Code Review")
-        ),
-        h(
-          "div",
-          { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 210, gap: 2 } },
-          h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "03 RELEASE & OPS"),
-          h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "IT Support & Reliability")
-        )
+        "3 functional units"
+      )
+    ),
+    h(
+      "div",
+      {
+        style: {
+          display: "flex",
+          alignItems: "flex-end",
+          justifyContent: "space-between",
+          paddingTop: 118,
+          paddingLeft: 18,
+          paddingRight: 18,
+        },
+      },
+      h(
+        "div",
+        { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 210, gap: 2 } },
+        h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "01 Management & Spec"),
+        h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "Strategy & Alignment")
       ),
-      // Bottom feedback loop bar label
+      h(
+        "div",
+        { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 220, gap: 2 } },
+        h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "02 Software Engineering"),
+        h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "Build, API & Code Review")
+      ),
+      h(
+        "div",
+        { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 210, gap: 2 } },
+        h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "03 IT Support & Helpdesk"),
+        h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "Infrastructure & Reliability")
+      )
+    ),
+    h(
+      "div",
+      {
+        style: {
+          display: "flex",
+          justifyContent: "center",
+          paddingTop: 4,
+        },
+      },
       h(
         "div",
         {
           style: {
             display: "flex",
-            justifyContent: "center",
-            paddingTop: 4,
+            fontFamily: "JetBrains Mono",
+            fontSize: 11,
+            fontWeight: 600,
+            color: theme.muted,
+            backgroundColor: theme.card,
+            border: `1px solid ${theme.innerBorder}`,
+            borderRadius: 4,
+            padding: "3px 12px",
           },
         },
-        h(
-          "div",
-          {
-            style: {
-              display: "flex",
-              fontFamily: "JetBrains Mono",
-              fontSize: 10,
-              fontWeight: 600,
-              letterSpacing: "0.1em",
-              color: theme.muted,
-              backgroundColor: theme.card,
-              border: `1px solid ${theme.innerBorder}`,
-              borderRadius: 3,
-              padding: "3px 12px",
-            },
-          },
-          "CONTINUOUS DEALER FEEDBACK LOOP"
-        )
+        "Dealer Feedback Loop"
       )
     )
   );
@@ -657,30 +620,33 @@ async function buildFlowSvg(theme, fonts) {
     }
     .ma-pulse {
       stroke-dasharray: 7 9;
-      animation: maFlowPulse 1.3s linear infinite;
+      animation: maFlowPulse 1.8s linear infinite;
     }
     .ma-pulse-loop {
       stroke-dasharray: 5 11;
-      animation: maFlowPulse 2.4s linear infinite;
+      animation: maFlowPulse 3s linear infinite;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .ma-pulse, .ma-pulse-loop {
+        animation: none;
+        stroke-dasharray: none;
+      }
     }
   </style>
   <g id="isometric-flow-scene">
-    <!-- Station 1: Strategy & Spec -->
-    <g transform="translate(72,62)">
+    <g transform="translate(72,54)">
       <polygon points="85,10 165,46 85,82 5,46" fill="${theme.isoPlate}" stroke="${theme.isoStroke}" stroke-width="1.4"/>
       <polygon points="5,46 85,82 85,94 5,58" fill="${theme.isoSideL}" stroke="${theme.innerBorder}" stroke-width="1"/>
       <polygon points="165,46 85,82 85,94 165,58" fill="${theme.isoSideR}" stroke="${theme.isoStroke}" stroke-width="1"/>
-      <polygon points="85,22 122,39 85,56 48,39" fill="${theme.accent}" fill-opacity="0.2" stroke="${theme.accent}" stroke-width="1.3"/>
+      <polygon points="85,22 122,39 85,56 48,39" fill="${theme.accent}" fill-opacity="0.18" stroke="${theme.accent}" stroke-width="1.3"/>
       <circle cx="85" cy="39" r="3.5" fill="${theme.accent}"/>
     </g>
 
-    <!-- Connector 1 -> 2 -->
-    <path d="M 244 108 L 322 108" stroke="${theme.isoTrack}" stroke-width="2" fill="none"/>
-    <path d="M 244 108 L 322 108" stroke="${theme.accent}" stroke-width="2.5" fill="none" class="ma-pulse"/>
-    <polygon points="325,108 317,104 317,112" fill="${theme.accent}"/>
+    <path d="M 244 100 L 322 100" stroke="${theme.isoTrack}" stroke-width="2" fill="none"/>
+    <path d="M 244 100 L 322 100" stroke="${theme.accent}" stroke-width="2.2" fill="none" class="ma-pulse"/>
+    <polygon points="325,100 317,96 317,104" fill="${theme.accent}"/>
 
-    <!-- Station 2: Engineering Squad (dual layer) -->
-    <g transform="translate(325,54)">
+    <g transform="translate(325,46)">
       <polygon points="95,12 185,54 95,96 5,54" fill="${theme.isoPlate}" stroke="${theme.isoStroke}" stroke-width="1.4"/>
       <polygon points="5,54 95,96 95,110 5,68" fill="${theme.isoSideL}" stroke="${theme.innerBorder}" stroke-width="1"/>
       <polygon points="185,54 95,96 95,110 185,68" fill="${theme.isoSideR}" stroke="${theme.isoStroke}" stroke-width="1"/>
@@ -690,13 +656,11 @@ async function buildFlowSvg(theme, fonts) {
       <circle cx="106" cy="39" r="2.5" fill="${theme.muted}"/>
     </g>
 
-    <!-- Connector 2 -> 3 -->
-    <path d="M 516 108 L 594 108" stroke="${theme.isoTrack}" stroke-width="2" fill="none"/>
-    <path d="M 516 108 L 594 108" stroke="${theme.accent}" stroke-width="2.5" fill="none" class="ma-pulse"/>
-    <polygon points="597,108 589,104 589,112" fill="${theme.accent}"/>
+    <path d="M 516 100 L 594 100" stroke="${theme.isoTrack}" stroke-width="2" fill="none"/>
+    <path d="M 516 100 L 594 100" stroke="${theme.accent}" stroke-width="2.2" fill="none" class="ma-pulse"/>
+    <polygon points="597,100 589,96 589,104" fill="${theme.accent}"/>
 
-    <!-- Station 3: Release & Ops -->
-    <g transform="translate(598,62)">
+    <g transform="translate(598,54)">
       <polygon points="85,10 165,46 85,82 5,46" fill="${theme.isoPlate}" stroke="${theme.isoStroke}" stroke-width="1.4"/>
       <polygon points="5,46 85,82 85,94 5,58" fill="${theme.isoSideL}" stroke="${theme.innerBorder}" stroke-width="1"/>
       <polygon points="165,46 85,82 85,94 165,58" fill="${theme.isoSideR}" stroke="${theme.isoStroke}" stroke-width="1"/>
@@ -704,23 +668,21 @@ async function buildFlowSvg(theme, fonts) {
       <polygon points="106,38 126,48 106,58 86,48" fill="${theme.isoNode}" stroke="${theme.accent}" stroke-width="1.3"/>
     </g>
 
-    <!-- Continuous feedback return line (split cleanly around badge) -->
-    <path d="M 683 226 L 683 248 L 548 248" stroke="${theme.isoTrack}" stroke-width="1.4" fill="none"/>
-    <path d="M 683 226 L 683 248 L 548 248" stroke="${theme.accent}" stroke-width="1.8" fill="none" class="ma-pulse-loop"/>
-    <path d="M 292 248 L 157 248 L 157 227" stroke="${theme.isoTrack}" stroke-width="1.4" fill="none"/>
-    <path d="M 292 248 L 157 248 L 157 227" stroke="${theme.accent}" stroke-width="1.8" fill="none" class="ma-pulse-loop"/>
-    <polygon points="157,223 153,230 161,230" fill="${theme.accent}"/>
+    <path d="M 683 216 L 683 238 L 512 238" stroke="${theme.isoTrack}" stroke-width="1.4" fill="none"/>
+    <path d="M 683 216 L 683 238 L 512 238" stroke="${theme.accent}" stroke-width="1.8" fill="none" class="ma-pulse-loop"/>
+    <path d="M 328 238 L 157 238 L 157 219" stroke="${theme.isoTrack}" stroke-width="1.4" fill="none"/>
+    <path d="M 328 238 L 157 238 L 157 219" stroke="${theme.accent}" stroke-width="1.8" fill="none" class="ma-pulse-loop"/>
+    <polygon points="157,214 153,221 161,221" fill="${theme.accent}"/>
   </g>
 `;
 
-  // Inject isometric scene right after the top container rects so label badges render cleanly above the loop line
   return baseSvg.replace("</svg>", `${isometricOverlay}</svg>`);
 }
 
 /**
  * Renders an avatar box (Base64 photo if available, crisp initials monogram otherwise).
  */
-function avatarBox(member, avatarUri, theme, size = 46) {
+function avatarBox(member, avatarUri, theme, size = 48) {
   if (avatarUri) {
     return h("img", {
       src: avatarUri,
@@ -761,59 +723,58 @@ function avatarBox(member, avatarUri, theme, size = 46) {
 }
 
 /**
- * Renders a full-width stage card (used for Head Coach / Management & Technical Ops).
+ * Builds an individual standalone SVG card for one team member.
+ * Full-width (840px) for management/support; half-width (414px) for engineering grid.
  */
-function fullWidthCard(member, indexLabel, avatarUri, theme) {
+async function buildMemberCardSvg(member, indexLabel, avatarUri, isFullWidth, theme, fonts) {
+  const width = isFullWidth ? SVG_WIDTH : HALF_CARD_WIDTH;
+  const height = isFullWidth ? 80 : 92;
   const handleText = member.username ? `@${member.username.replace(/^@/, "")}` : null;
-  const subParts = [member.role, member.focus].filter(Boolean);
-  if (!handleText) {
-    subParts.push("Non-GitHub");
+  const roleTag = member.tag || member.role || "Engineer";
+  const detailParts = [member.role, member.focus].filter(Boolean);
+
+  if (!handleText && isFullWidth) {
+    detailParts.push("Internal");
   }
 
-  return h(
+  const node = h(
     "div",
     {
       style: {
-        position: "relative",
-        width: "100%",
-        height: 76,
+        width,
+        height,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: 12,
         backgroundColor: theme.card,
         border: `1px solid ${theme.border}`,
-        borderRadius: 4,
-        padding: "12px 16px",
+        borderRadius: 6,
+        padding: isFullWidth ? "14px 18px" : "12px 14px",
+        fontFamily: "Plus Jakarta Sans",
       },
     },
-    h("div", {
-      style: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: 8,
-        height: 8,
-        borderTop: `2px solid ${theme.accent}`,
-        borderLeft: `2px solid ${theme.accent}`,
-      },
-    }),
     h(
       "div",
       {
         style: {
           display: "flex",
           alignItems: "center",
-          gap: 14,
+          gap: 12,
+          flex: 1,
+          minWidth: 0,
         },
       },
-      avatarBox(member, avatarUri, theme, 48),
+      avatarBox(member, avatarUri, theme, isFullWidth ? 48 : 46),
       h(
         "div",
         {
           style: {
             display: "flex",
             flexDirection: "column",
-            gap: 3,
+            flex: 1,
+            minWidth: 0,
+            gap: 2,
           },
         },
         h(
@@ -822,33 +783,59 @@ function fullWidthCard(member, indexLabel, avatarUri, theme) {
             style: {
               display: "flex",
               alignItems: "center",
+              justifyContent: "space-between",
               gap: 8,
             },
           },
           h(
-            "span",
+            "div",
             {
               style: {
-                fontFamily: "JetBrains Mono",
-                fontSize: 12,
-                fontWeight: 700,
-                color: theme.accent,
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                minWidth: 0,
               },
             },
-            indexLabel
-          ),
-          h(
-            "span",
-            {
-              style: {
-                fontSize: 14,
-                fontWeight: 700,
-                color: theme.text,
+            h(
+              "span",
+              {
+                style: {
+                  fontFamily: "JetBrains Mono",
+                  fontSize: 11,
+                  fontWeight: 600,
+                  color: theme.subtle,
+                },
               },
-            },
-            member.name
+              indexLabel
+            ),
+            handleText
+              ? h(
+                  "span",
+                  {
+                    style: {
+                      fontFamily: "JetBrains Mono",
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: theme.text,
+                    },
+                  },
+                  handleText
+                )
+              : h(
+                  "span",
+                  {
+                    style: {
+                      fontFamily: "JetBrains Mono",
+                      fontSize: 11,
+                      fontWeight: 600,
+                      color: theme.muted,
+                    },
+                  },
+                  "internal"
+                )
           ),
-          handleText
+          !isFullWidth
             ? h(
                 "span",
                 {
@@ -857,9 +844,14 @@ function fullWidthCard(member, indexLabel, avatarUri, theme) {
                     fontSize: 11,
                     fontWeight: 600,
                     color: theme.muted,
+                    backgroundColor: theme.cardAlt,
+                    border: `1px solid ${theme.innerBorder}`,
+                    borderRadius: 4,
+                    padding: "2px 7px",
+                    flexShrink: 0,
                   },
                 },
-                handleText
+                roleTag
               )
             : null
         ),
@@ -867,498 +859,103 @@ function fullWidthCard(member, indexLabel, avatarUri, theme) {
           "span",
           {
             style: {
-              fontSize: 12,
-              fontWeight: 400,
-              color: theme.muted,
+              fontSize: isFullWidth ? 14 : 13,
+              fontWeight: 700,
+              color: theme.text,
+              marginTop: 1,
             },
           },
-          subParts.join(" · ")
-        )
-      )
-    ),
-    h(
-      "div",
-      {
-        style: {
-          display: "flex",
-          fontFamily: "JetBrains Mono",
-          fontSize: 10,
-          fontWeight: 700,
-          letterSpacing: "0.06em",
-          color: theme.muted,
-          border: `1px solid ${theme.innerBorder}`,
-          borderRadius: 3,
-          padding: "4px 8px",
-        },
-      },
-      member.tag || member.role.toUpperCase()
-    )
-  );
-}
-
-/**
- * Renders a half-width player card inside the 2-column Active Engineering Roster.
- */
-function gridPlayerCard(member, indexLabel, avatarUri, theme, cardWidth) {
-  const handleText = member.username ? `@${member.username.replace(/^@/, "")}` : "internal";
-  const roleTag = (member.tag || member.role || "ENGINEER").toUpperCase();
-
-  return h(
-    "div",
-    {
-      style: {
-        position: "relative",
-        width: cardWidth,
-        height: 96,
-        display: "flex",
-        alignItems: "center",
-        gap: 12,
-        backgroundColor: theme.card,
-        border: `1px solid ${theme.border}`,
-        borderRadius: 4,
-        padding: "12px 14px",
-      },
-    },
-    h("div", {
-      style: {
-        position: "absolute",
-        top: 0,
-        left: 0,
-        width: 8,
-        height: 8,
-        borderTop: `2px solid ${theme.accent}`,
-        borderLeft: `2px solid ${theme.accent}`,
-      },
-    }),
-    avatarBox(member, avatarUri, theme, 48),
-    h(
-      "div",
-      {
-        style: {
-          display: "flex",
-          flexDirection: "column",
-          flex: 1,
-          minWidth: 0,
-          gap: 3,
-        },
-      },
-      h(
-        "div",
-        {
-          style: {
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: 6,
-          },
-        },
-        h(
-          "div",
-          {
-            style: {
-              display: "flex",
-              alignItems: "center",
-              gap: 6,
-            },
-          },
-          h(
-            "span",
-            {
-              style: {
-                fontFamily: "JetBrains Mono",
-                fontSize: 11,
-                fontWeight: 700,
-                color: theme.accent,
-              },
-            },
-            indexLabel
-          ),
-          h(
-            "span",
-            {
-              style: {
-                fontFamily: "JetBrains Mono",
-                fontSize: 11,
-                fontWeight: 700,
-                color: theme.text,
-              },
-            },
-            handleText
-          )
+          member.name
         ),
         h(
           "span",
           {
             style: {
+              fontSize: 11,
+              lineHeight: 1.3,
+              fontWeight: 400,
+              color: theme.muted,
+            },
+          },
+          detailParts.join(" · ")
+        )
+      )
+    ),
+    isFullWidth
+      ? h(
+          "span",
+          {
+            style: {
               fontFamily: "JetBrains Mono",
-              fontSize: 10,
+              fontSize: 11,
               fontWeight: 600,
               color: theme.muted,
+              backgroundColor: theme.cardAlt,
               border: `1px solid ${theme.innerBorder}`,
-              borderRadius: 3,
-              padding: "2px 6px",
+              borderRadius: 4,
+              padding: "4px 10px",
               flexShrink: 0,
             },
           },
           roleTag
         )
-      ),
-      h(
-        "span",
-        {
-          style: {
-            fontSize: 13,
-            fontWeight: 700,
-            color: theme.text,
-            marginTop: 1,
-          },
-        },
-        member.name
-      ),
-      h(
-        "span",
-        {
-          style: {
-            fontSize: 10.5,
-            lineHeight: 1.35,
-            fontWeight: 400,
-            color: theme.muted,
-          },
-        },
-        [member.role, member.focus].filter(Boolean).join(" · ")
-      )
-    )
+      : null
   );
+
+  return satori(node, { width, height, fonts });
 }
 
 /**
- * Closing summary cell rendered when the 2-column engineering roster has an odd count.
+ * Wraps a card <picture> inside a clickable GitHub profile link when username exists.
  */
-function squadSummaryCard(engCount, stackCount, theme, cardWidth) {
-  return h(
-    "div",
-    {
-      style: {
-        width: cardWidth,
-        height: 96,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        backgroundColor: theme.card,
-        border: `1px solid ${theme.border}`,
-        borderRadius: 4,
-        padding: "12px 16px",
-      },
-    },
-    h(
-      "div",
-      {
-        style: {
-          display: "flex",
-          flexDirection: "column",
-          gap: 3,
-        },
-      },
-      h(
-        "span",
-        {
-          style: {
-            fontFamily: "JetBrains Mono",
-            fontSize: 11,
-            fontWeight: 700,
-            color: theme.accent,
-          },
-        },
-        "SQUAD SUMMARY"
-      ),
-      h(
-        "span",
-        {
-          style: {
-            fontSize: 12,
-            fontWeight: 700,
-            color: theme.text,
-          },
-        },
-        `${engCount} Active Engineers · ${stackCount} Core Stacks`
-      ),
-      h(
-        "span",
-        {
-          style: {
-            fontSize: 11,
-            color: theme.muted,
-          },
-        },
-        "Auto-synced from team.json"
-      )
-    ),
-    h(
-      "span",
-      {
-        style: {
-          fontFamily: "JetBrains Mono",
-          fontSize: 10,
-          fontWeight: 700,
-          color: theme.muted,
-          border: `1px solid ${theme.innerBorder}`,
-          borderRadius: 3,
-          padding: "4px 8px",
-        },
-      },
-      "AUTO SYNC"
-    )
-  );
+function renderCardHtml(cardMeta) {
+  const widthAttr = cardMeta.isFullWidth ? "100%" : "408";
+  const picture = `<picture><source media="(prefers-color-scheme: dark)" srcset="./assets/cards/${cardMeta.darkFile}" /><source media="(prefers-color-scheme: light)" srcset="./assets/cards/${cardMeta.lightFile}" /><img src="./assets/cards/${cardMeta.lightFile}" width="${widthAttr}" alt="${cardMeta.member.name}" /></picture>`;
+
+  if (cardMeta.member.username) {
+    const cleanUser = encodeURIComponent(cardMeta.member.username.trim().replace(/^@/, ""));
+    return `<a href="https://github.com/${cleanUser}">${picture}</a>`;
+  }
+
+  return picture;
 }
 
 /**
- * Builds the dynamic-height Starting Roster SVG via Satori.
+ * Builds the clickable per-member cards markup injected into README.md.
  */
-async function buildTeamSvg(config, orderedGroups, avatarMap, theme, fonts) {
-  const { management, engineering, support, totalActive } = orderedGroups;
-  const outerPad = 12;
-  const innerPadX = 24;
-  const innerPadY = 20;
-  const headerBarHeight = 32;
-  const stageLabelHeight = 18;
-  const fullCardHeight = 76;
-  const gridCardHeight = 96;
-  const cardGap = 12;
-  const stageGap = 18;
-  const cardWidth = Math.floor((SVG_WIDTH - outerPad * 2 - innerPadX * 2 - cardGap) / 2);
-
-  let dynamicContentHeight = headerBarHeight;
-  let runningNum = 1;
-  const nextNumber = () => `#${String(runningNum++).padStart(2, "0")}`;
-
-  const sections = [];
-
-  if (management.length > 0) {
-    dynamicContentHeight += stageGap + stageLabelHeight + 8 + management.length * fullCardHeight + (management.length - 1) * cardGap;
-    sections.push(
-      h(
-        "div",
-        { style: { display: "flex", flexDirection: "column", gap: 8, marginTop: stageGap } },
-        h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: theme.subtle,
-            },
-          },
-          `HEAD COACH & MANAGEMENT (${String(management.length).padStart(2, "0")})`
-        ),
-        ...management.map((m) => fullWidthCard(m, nextNumber(), avatarMap.get(m), theme))
-      )
-    );
-  }
-
-  if (engineering.length > 0) {
-    const cards = engineering.map((m) => gridPlayerCard(m, nextNumber(), avatarMap.get(m), theme, cardWidth));
-    if (cards.length % 2 === 1) {
-      cards.push(squadSummaryCard(engineering.length, (config.coreStack || []).length, theme, cardWidth));
-    }
-
-    const rows = [];
-    for (let i = 0; i < cards.length; i += 2) {
-      rows.push(
-        h(
-          "div",
-          { style: { display: "flex", gap: cardGap } },
-          cards[i],
-          cards[i + 1]
-        )
-      );
-    }
-
-    dynamicContentHeight += stageGap + stageLabelHeight + 8 + rows.length * gridCardHeight + (rows.length - 1) * cardGap;
-    sections.push(
-      h(
-        "div",
-        { style: { display: "flex", flexDirection: "column", gap: 8, marginTop: stageGap } },
-        h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: theme.subtle,
-            },
-          },
-          `ACTIVE ENGINEERING ROSTER (${String(engineering.length).padStart(2, "0")})`
-        ),
-        ...rows
-      )
-    );
-  }
-
-  if (support.length > 0) {
-    dynamicContentHeight += stageGap + stageLabelHeight + 8 + support.length * fullCardHeight + (support.length - 1) * cardGap;
-    sections.push(
-      h(
-        "div",
-        { style: { display: "flex", flexDirection: "column", gap: 8, marginTop: stageGap } },
-        h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: theme.subtle,
-            },
-          },
-          `TECHNICAL OPS & SUPPORT (${String(support.length).padStart(2, "0")})`
-        ),
-        ...support.map((m) => fullWidthCard(m, nextNumber(), avatarMap.get(m), theme))
-      )
-    );
-  }
-
-  if (totalActive === 0) {
-    dynamicContentHeight += stageGap + 76;
-    sections.push(
-      h(
-        "div",
-        {
-          style: {
-            marginTop: stageGap,
-            height: 76,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            border: `1px solid ${theme.border}`,
-            borderRadius: 4,
-            fontSize: 13,
-            color: theme.muted,
-          },
-        },
-        "No active roster members configured in team.json."
-      )
-    );
-  }
-
-  const totalHeight = outerPad * 2 + innerPadY * 2 + dynamicContentHeight;
-
-  const node = h(
-    "div",
-    {
-      style: {
-        width: SVG_WIDTH,
-        height: totalHeight,
-        display: "flex",
-        backgroundColor: theme.canvas,
-        padding: outerPad,
-        fontFamily: "Plus Jakarta Sans",
-      },
-    },
-    h(
-      "div",
-      {
-        style: {
-          position: "relative",
-          width: "100%",
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-          backgroundColor: theme.card,
-          border: `1px solid ${theme.border}`,
-          borderRadius: 4,
-          padding: `${innerPadY}px ${innerPadX}px`,
-        },
-      },
-      ...cornerBrackets(theme.accent, 9, 2),
-      h(
-        "div",
-        {
-          style: {
-            height: headerBarHeight,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            borderBottom: `1px solid ${theme.border}`,
-            paddingBottom: 10,
-          },
-        },
-        h(
-          "span",
-          {
-            style: {
-              fontSize: 13,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: theme.text,
-            },
-          },
-          `02 / STARTING ROSTER (${totalActive} MEMBERS)`
-        ),
-        h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              color: theme.accent,
-            },
-          },
-          "SYNCED FROM TEAM.JSON"
-        )
-      ),
-      ...sections
-    )
-  );
-
-  return satori(node, { width: SVG_WIDTH, height: totalHeight, fonts });
-}
-
-/**
- * Generates the auto-synced collapsible GitHub profile directory block for README.md.
- */
-function buildReadmeLinksBlock(orderedMembers) {
-  const githubCount = orderedMembers.filter((m) => Boolean(m.username)).length;
-  const rows = orderedMembers.map((member, index) => {
-    const num = `#${String(index + 1).padStart(2, "0")}`;
-    const githubCell = member.username
-      ? `[@${member.username.replace(/^@/, "")}](https://github.com/${encodeURIComponent(member.username.replace(/^@/, ""))})`
-      : "Internal (Non-GitHub)";
-    const normalized = normalizeStage(member.stage);
-    const stageLabel =
-      normalized === "management"
-        ? "Management"
-        : normalized === "support"
-          ? "IT Support"
-          : "Engineering";
-
-    return `| \`${num}\` | ${member.name} | ${githubCell} | ${stageLabel} | ${member.role} | ${member.focus || "-"} |`;
-  });
-
-  const tableLines = [
-    `<details>`,
-    `<summary><b>Roster Directory & GitHub Profiles (${orderedMembers.length} active, ${githubCount} GitHub accounts)</b></summary>`,
-    ``,
-    `| # | Name | GitHub | Unit | Role | Focus |`,
-    `| :--- | :--- | :--- | :--- | :--- | :--- |`,
-    ...rows,
-    ``,
-    `</details>`,
+function buildReadmeCardsBlock(cardEntries) {
+  const groups = [
+    { key: "management", title: "Management" },
+    { key: "engineering", title: "Software Engineering" },
+    { key: "support", title: "IT Support & Helpdesk" },
   ];
 
-  return `${LINK_START_MARKER}\n${tableLines.join("\n")}\n${LINK_END_MARKER}`;
+  const blocks = [];
+  for (const group of groups) {
+    const items = cardEntries.filter((entry) => entry.stage === group.key);
+    if (items.length === 0) continue;
+
+    blocks.push(`### ${group.title} (${items.length})`);
+    blocks.push("");
+    if (group.key === "engineering") {
+      blocks.push(`<p>\n${items.map(renderCardHtml).join("\n")}\n</p>`);
+    } else {
+      blocks.push(items.map(renderCardHtml).join("\n\n"));
+    }
+    blocks.push("");
+  }
+
+  if (blocks.length === 0) {
+    blocks.push("_No active members configured in `team.json`._");
+  }
+
+  return `${LINK_START_MARKER}\n${blocks.join("\n").trimEnd()}\n${LINK_END_MARKER}`;
 }
 
 /**
  * Updates README.md between TEAM-LINKS markers while preserving surrounding content.
  */
-async function syncReadme(orderedMembers) {
+async function syncReadme(cardEntries) {
   let readme;
   try {
     readme = await fs.readFile(README_PATH, "utf8");
@@ -1377,7 +974,7 @@ async function syncReadme(orderedMembers) {
     throw new Error(`Missing or malformed markers (${LINK_START_MARKER} ... ${LINK_END_MARKER}) in README.md`);
   }
 
-  const replacement = buildReadmeLinksBlock(orderedMembers);
+  const replacement = buildReadmeCardsBlock(cardEntries);
   const updated =
     readme.slice(0, startIdx) +
     replacement +
@@ -1385,14 +982,23 @@ async function syncReadme(orderedMembers) {
 
   if (updated !== readme) {
     await fs.writeFile(README_PATH, updated, "utf8");
-    console.log("[readme] Updated roster links block in README.md.");
+    console.log("[readme] Updated clickable member cards block in README.md.");
   } else {
-    console.log("[readme] README.md roster links already up to date.");
+    console.log("[readme] README.md member cards already up to date.");
   }
 }
 
 async function main() {
   await fs.mkdir(ASSETS_DIR, { recursive: true });
+  await fs.rm(CARDS_DIR, { recursive: true, force: true });
+  await fs.mkdir(CARDS_DIR, { recursive: true });
+
+  // Clean up legacy combined team SVGs if present
+  await Promise.all(
+    ["team-light.svg", "team-dark.svg"].map((f) =>
+      fs.rm(path.join(ASSETS_DIR, f), { force: true })
+    )
+  );
 
   const rawTeam = await fs.readFile(TEAM_PATH, "utf8");
   const config = JSON.parse(rawTeam);
@@ -1405,19 +1011,16 @@ async function main() {
 
   const [fonts, logoUri] = await Promise.all([loadFonts(), loadOptionalLogo()]);
 
-  // Resolve local or GitHub avatars concurrently for active members
   const avatarEntries = await Promise.all(
     orderedMembers.map(async (member) => [member, await resolveMemberAvatarDataUri(member)])
   );
   const avatarMap = new Map(avatarEntries);
 
-  const [heroLight, heroDark, flowLight, flowDark, teamLight, teamDark] = await Promise.all([
+  const [heroLight, heroDark, flowLight, flowDark] = await Promise.all([
     buildHeroSvg(config, activeMembers.length, logoUri, THEMES.light, fonts),
     buildHeroSvg(config, activeMembers.length, logoUri, THEMES.dark, fonts),
     buildFlowSvg(THEMES.light, fonts),
     buildFlowSvg(THEMES.dark, fonts),
-    buildTeamSvg(config, { management, engineering, support, totalActive: activeMembers.length }, avatarMap, THEMES.light, fonts),
-    buildTeamSvg(config, { management, engineering, support, totalActive: activeMembers.length }, avatarMap, THEMES.dark, fonts),
   ]);
 
   await Promise.all([
@@ -1425,14 +1028,36 @@ async function main() {
     fs.writeFile(path.join(ASSETS_DIR, "hero-dark.svg"), heroDark, "utf8"),
     fs.writeFile(path.join(ASSETS_DIR, "flow-light.svg"), flowLight, "utf8"),
     fs.writeFile(path.join(ASSETS_DIR, "flow-dark.svg"), flowDark, "utf8"),
-    fs.writeFile(path.join(ASSETS_DIR, "team-light.svg"), teamLight, "utf8"),
-    fs.writeFile(path.join(ASSETS_DIR, "team-dark.svg"), teamDark, "utf8"),
   ]);
 
-  await syncReadme(orderedMembers);
+  const cardEntries = await Promise.all(
+    orderedMembers.map(async (member, idx) => {
+      const stage = normalizeStage(member.stage);
+      const isFullWidth = stage !== "engineering";
+      const numStr = String(idx + 1).padStart(2, "0");
+      const slug = toSafeSlug(member.username || member.name);
+      const lightFile = `${numStr}-${slug}-light.svg`;
+      const darkFile = `${numStr}-${slug}-dark.svg`;
+      const avatarUri = avatarMap.get(member);
+
+      const [lightSvg, darkSvg] = await Promise.all([
+        buildMemberCardSvg(member, `#${numStr}`, avatarUri, isFullWidth, THEMES.light, fonts),
+        buildMemberCardSvg(member, `#${numStr}`, avatarUri, isFullWidth, THEMES.dark, fonts),
+      ]);
+
+      await Promise.all([
+        fs.writeFile(path.join(CARDS_DIR, lightFile), lightSvg, "utf8"),
+        fs.writeFile(path.join(CARDS_DIR, darkFile), darkSvg, "utf8"),
+      ]);
+
+      return { member, stage, isFullWidth, lightFile, darkFile };
+    })
+  );
+
+  await syncReadme(cardEntries);
 
   console.log(
-    `[done] Generated 6 SVGs for ${activeMembers.length} active members (${management.length} management, ${engineering.length} engineering, ${support.length} support).`
+    `[done] Generated hero/flow SVGs + ${cardEntries.length * 2} clickable member card SVGs (${management.length} management, ${engineering.length} engineering, ${support.length} support).`
   );
 }
 
