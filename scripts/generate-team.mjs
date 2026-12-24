@@ -6,33 +6,28 @@ import satori from "satori";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT_DIR = path.resolve(__dirname, "..");
 const ASSETS_DIR = path.join(ROOT_DIR, "assets");
-const CARDS_DIR = path.join(ASSETS_DIR, "cards");
+const AVATARS_DIR = path.join(ASSETS_DIR, "avatars");
 const LOCAL_IMG_DIR = path.join(ASSETS_DIR, "img");
+const CARDS_DIR = path.join(ASSETS_DIR, "cards");
 const TEAM_PATH = path.join(ROOT_DIR, "team.json");
 const README_PATH = path.join(ROOT_DIR, "README.md");
 
-const SVG_WIDTH = 840;
-const HALF_CARD_WIDTH = 414;
+const FLOW_WIDTH = 840;
 const LINK_START_MARKER = "<!-- TEAM-LINKS:START -->";
 const LINK_END_MARKER = "<!-- TEAM-LINKS:END -->";
 
-const LIGHT_THEME = {
-  canvas: "#ffffff",
-  card: "#ffffff",
-  cardAlt: "#f6f8fa",
-  border: "#d0d7de",
-  innerBorder: "#cbd5e1",
-  text: "#0f172a",
-  muted: "#475569",
-  subtle: "#475569",
+const VECTOR_PALETTE = {
+  chipBg: "#161b22",
+  chipBorder: "#475569",
+  chipText: "#f8fafc",
+  chipSub: "#cbd5e1",
   accent: "#c81e24",
-  crestFill: "#0f172a",
-  isoPlate: "#f8fafc",
-  isoStroke: "#94a3b8",
-  isoSideL: "#e2e8f0",
-  isoSideR: "#cbd5e1",
-  isoNode: "#ffffff",
-  isoTrack: "#cbd5e1",
+  isoPlate: "#1e293b",
+  isoStroke: "#64748b",
+  isoSideL: "#0f172a",
+  isoSideR: "#334155",
+  isoNode: "#263244",
+  isoTrack: "#64748b",
 };
 
 /**
@@ -65,11 +60,8 @@ async function loadFonts() {
   const jbmDir = path.join(ROOT_DIR, "node_modules/@fontsource/jetbrains-mono/files");
 
   const specs = [
-    { name: "Plus Jakarta Sans", weight: 400, file: path.join(pjsDir, "plus-jakarta-sans-latin-400-normal.woff") },
     { name: "Plus Jakarta Sans", weight: 600, file: path.join(pjsDir, "plus-jakarta-sans-latin-600-normal.woff") },
     { name: "Plus Jakarta Sans", weight: 700, file: path.join(pjsDir, "plus-jakarta-sans-latin-700-normal.woff") },
-    { name: "Plus Jakarta Sans", weight: 800, file: path.join(pjsDir, "plus-jakarta-sans-latin-800-normal.woff") },
-    { name: "JetBrains Mono", weight: 400, file: path.join(jbmDir, "jetbrains-mono-latin-400-normal.woff") },
     { name: "JetBrains Mono", weight: 600, file: path.join(jbmDir, "jetbrains-mono-latin-600-normal.woff") },
     { name: "JetBrains Mono", weight: 700, file: path.join(jbmDir, "jetbrains-mono-latin-700-normal.woff") },
   ];
@@ -82,29 +74,6 @@ async function loadFonts() {
       data: await fs.readFile(spec.file),
     }))
   );
-}
-
-/**
- * Reads an optional local company logo (assets/logo.png|jpg|webp) as Base64 Data URI.
- */
-async function loadOptionalLogo() {
-  const candidates = [
-    { file: "logo.png", mime: "image/png" },
-    { file: "logo.jpg", mime: "image/jpeg" },
-    { file: "logo.jpeg", mime: "image/jpeg" },
-    { file: "logo.webp", mime: "image/webp" },
-  ];
-
-  for (const item of candidates) {
-    const fullPath = path.join(ASSETS_DIR, item.file);
-    try {
-      const data = await fs.readFile(fullPath);
-      return `data:${item.mime};base64,${data.toString("base64")}`;
-    } catch {
-      // Optional logo not present; fall back to vector crest.
-    }
-  }
-  return null;
 }
 
 function normalizeStage(stage) {
@@ -131,57 +100,14 @@ function toSafeSlug(text) {
     .replace(/^-|-$/g, "") || "member";
 }
 
-function getImageMime(filePath) {
-  const ext = path.extname(filePath).toLowerCase();
-  if (ext === ".png") return "image/png";
-  if (ext === ".webp") return "image/webp";
-  if (ext === ".jpg" || ext === ".jpeg") return "image/jpeg";
-  return null;
+function escapeHtml(text) {
+  return String(text || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 }
 
-/**
- * Loads a local avatar from member.avatar or matches by name inside assets/img/.
- */
-async function loadLocalAvatarDataUri(member) {
-  const candidates = [];
-
-  if (member.avatar && typeof member.avatar === "string") {
-    const resolved = path.resolve(ROOT_DIR, member.avatar);
-    if (resolved.startsWith(ROOT_DIR + path.sep)) {
-      candidates.push(resolved);
-    }
-  } else if (!member.username) {
-    const rawName = String(member.name || "").trim().toLowerCase();
-    const slug = rawName.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    const firstWord = rawName.split(/\s+/)[0]?.replace(/[^a-z0-9]/g, "") || "";
-    const stems = [slug, firstWord].filter(Boolean);
-    const exts = [".jpg", ".jpeg", ".png", ".webp"];
-
-    for (const stem of stems) {
-      for (const ext of exts) {
-        candidates.push(path.join(LOCAL_IMG_DIR, `${stem}${ext}`));
-      }
-    }
-  }
-
-  for (const filePath of candidates) {
-    const mime = getImageMime(filePath);
-    if (!mime) continue;
-    try {
-      const buffer = await fs.readFile(filePath);
-      if (buffer.length > 0) {
-        return `data:${mime};base64,${buffer.toString("base64")}`;
-      }
-    } catch {
-      // Candidate file does not exist; try next.
-    }
-  }
-  return null;
-}
-
-/**
- * Derives clean 2-character initials, stripping optional placeholder labels.
- */
 function getInitials(rawName) {
   const cleaned = String(rawName || "")
     .replace(/^\[?placeholder:\s*/i, "")
@@ -195,404 +121,147 @@ function getInitials(rawName) {
 }
 
 /**
- * Resolves a member avatar Data URI: explicit/matched local asset first, else GitHub avatar.
- * Returns null when neither exists so the initials monogram fallback is rendered.
+ * Finds a local avatar path inside assets/img/ (relative to repo root for Markdown img src).
  */
-async function resolveMemberAvatarDataUri(member) {
-  const localUri = await loadLocalAvatarDataUri(member);
-  if (localUri) {
-    return localUri;
+async function findLocalAvatarPath(member) {
+  const candidates = [];
+
+  if (member.avatar && typeof member.avatar === "string") {
+    const cleanRel = member.avatar.replace(/\\/g, "/").replace(/^\.\//, "");
+    const resolved = path.resolve(ROOT_DIR, cleanRel);
+    if (resolved.startsWith(ROOT_DIR + path.sep)) {
+      candidates.push({ rel: `./${cleanRel}`, abs: resolved });
+    }
+  } else if (!member.username) {
+    const rawName = String(member.name || "").trim().toLowerCase();
+    const slug = rawName.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const firstWord = rawName.split(/\s+/)[0]?.replace(/[^a-z0-9]/g, "") || "";
+    const stems = [slug, firstWord].filter(Boolean);
+    const exts = [".jpg", ".jpeg", ".png", ".webp"];
+
+    for (const stem of stems) {
+      for (const ext of exts) {
+        candidates.push({
+          rel: `./assets/img/${stem}${ext}`,
+          abs: path.join(LOCAL_IMG_DIR, `${stem}${ext}`),
+        });
+      }
+    }
   }
 
-  const username = member.username;
-  if (!username || typeof username !== "string" || !username.trim()) {
-    return null;
+  for (const item of candidates) {
+    try {
+      const stat = await fs.stat(item.abs);
+      if (stat.isFile() && stat.size > 0) {
+        return item.rel;
+      }
+    } catch {
+      // Not found; try next candidate.
+    }
   }
-
-  const cleanUser = username.trim().replace(/^@/, "");
-  const url = `https://github.com/${encodeURIComponent(cleanUser)}.png?size=240`;
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6000);
-
-  try {
-    const response = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        "User-Agent": "it-ma-dev-profile-generator",
-        Accept: "image/png,image/jpeg,image/webp,image/*;q=0.8",
-      },
-    });
-
-    if (!response.ok) {
-      console.warn(`[avatar] ${cleanUser}: HTTP ${response.status}, using initials fallback.`);
-      return null;
-    }
-
-    const contentType = response.headers.get("content-type") || "";
-    if (!contentType.startsWith("image/")) {
-      console.warn(`[avatar] ${cleanUser}: unexpected content-type "${contentType}", using fallback.`);
-      return null;
-    }
-
-    const buffer = Buffer.from(await response.arrayBuffer());
-    if (buffer.length === 0) {
-      return null;
-    }
-
-    const mime = contentType.split(";")[0].trim();
-    return `data:${mime};base64,${buffer.toString("base64")}`;
-  } catch (err) {
-    console.warn(`[avatar] ${cleanUser}: ${err.name === "AbortError" ? "timeout" : err.message}, using fallback.`);
-    return null;
-  } finally {
-    clearTimeout(timeout);
-  }
+  return null;
 }
 
 /**
- * Geometric Menara Agung M crest used when no custom logo image exists.
+ * Builds the transparent-background Menara Agung "M" crest SVG readable on both light and dark canvases.
  */
-function vectorCrest(theme) {
-  return h(
-    "svg",
-    {
-      width: 56,
-      height: 56,
-      viewBox: "0 0 64 64",
-      fill: "none",
-    },
-    h("rect", {
-      x: 2,
-      y: 2,
-      width: 60,
-      height: 60,
-      rx: 6,
-      stroke: theme.border,
-      strokeWidth: 1.5,
-    }),
-    h("path", {
-      d: "M13 47V17H22L32 33L42 17H51V47H43.5V29.5L32 46.5L20.5 29.5V47H13Z",
-      fill: theme.crestFill,
-    }),
-    h("path", {
-      d: "M8 38C18 19 44 13 57 22C46 18 22 25 11 43L8 38Z",
-      fill: theme.accent,
-    })
-  );
-}
-
-function normalizeStackGroups(coreStack) {
-  if (Array.isArray(coreStack)) {
-    return coreStack.length > 0 ? [{ label: "Core Stack", items: coreStack }] : [];
-  }
-  if (coreStack && typeof coreStack === "object") {
-    return Object.entries(coreStack)
-      .filter(([, items]) => Array.isArray(items) && items.length > 0)
-      .map(([label, items]) => ({ label, items }));
-  }
-  return [];
+function buildCrestSvg() {
+  return `<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect x="2" y="2" width="60" height="60" rx="10" fill="#161b22" stroke="#475569" stroke-width="1.5"/>
+  <path d="M14 47V17H22.5L32 33L41.5 17H50V47H42.5V29.5L32 46L21.5 29.5V47H14Z" fill="#f8fafc"/>
+  <path d="M8 38C18 19 44 13 56 22C45 18 22 25 11 43L8 38Z" fill="#c81e24"/>
+</svg>`;
 }
 
 /**
- * Builds the main white Header SVG including division overview and full Core Tech Stack.
+ * Builds a compact 48x48 transparent-canvas initials avatar SVG for non-GitHub members without photos.
  */
-async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
-  const stackGroups = normalizeStackGroups(config.coreStack);
-  const topRowHeight = 92;
-  const overviewHeight = 76;
-  const stackSectionHeight = stackGroups.length > 0 ? 18 + stackGroups.length * 34 : 0;
-  const height = topRowHeight + overviewHeight + stackSectionHeight;
-
+async function buildInitialsAvatarSvg(member, fonts) {
   const node = h(
     "div",
     {
       style: {
-        width: SVG_WIDTH,
-        height,
+        width: 48,
+        height: 48,
         display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        backgroundColor: theme.card,
-        border: `1px solid ${theme.border}`,
-        borderTop: `3px solid ${theme.accent}`,
-        borderRadius: 6,
-        padding: "18px 24px",
-        fontFamily: "Plus Jakarta Sans",
+        alignItems: "center",
+        justifyContent: "center",
+        backgroundColor: VECTOR_PALETTE.chipBg,
+        border: `1.5px solid ${VECTOR_PALETTE.chipBorder}`,
+        borderRadius: 8,
+        fontFamily: "JetBrains Mono",
+        fontSize: 15,
+        fontWeight: 700,
+        color: VECTOR_PALETTE.chipText,
       },
     },
-    // Top identity bar
+    getInitials(member.name)
+  );
+
+  return satori(node, { width: 48, height: 48, fonts });
+}
+
+/**
+ * Builds the transparent-background 3D Isometric Team Delivery Flow SVG.
+ * Uses high-contrast dark-slate chips for labels so it works identically on GitHub Light and Dark modes.
+ */
+async function buildFlowSvg(fonts) {
+  const height = 236;
+
+  const chip = (title, sub, width) =>
     h(
       "div",
       {
         style: {
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 16,
-        },
-      },
-      h(
-        "div",
-        {
-          style: {
-            display: "flex",
-            alignItems: "center",
-            gap: 16,
-          },
-        },
-        logoUri
-          ? h("img", {
-              src: logoUri,
-              width: 56,
-              height: 56,
-              style: {
-                width: 56,
-                height: 56,
-                borderRadius: 6,
-                objectFit: "contain",
-              },
-            })
-          : vectorCrest(theme),
-        h(
-          "div",
-          {
-            style: {
-              display: "flex",
-              flexDirection: "column",
-              gap: 3,
-            },
-          },
-          h(
-            "span",
-            {
-              style: {
-                fontSize: 24,
-                fontWeight: 800,
-                letterSpacing: "-0.02em",
-                color: theme.text,
-              },
-            },
-            "Menara Agung"
-          ),
-          h(
-            "span",
-            {
-              style: {
-                fontSize: 13,
-                fontWeight: 600,
-                color: theme.muted,
-              },
-            },
-            `${config.division} · ${config.location}`
-          )
-        )
-      ),
-      h(
-        "div",
-        {
-          style: {
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-end",
-            gap: 3,
-            flexShrink: 0,
-          },
-        },
-        h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 600,
-              color: theme.subtle,
-            },
-          },
-          `${activeCount} active members · internal platforms`
-        ),
-        h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 600,
-              color: theme.accent,
-            },
-          },
-          "menara-agung.com"
-        )
-      )
-    ),
-    // Division overview (kept inside the white container rather than bare dark Markdown text)
-    h(
-      "div",
-      {
-        style: {
+          width,
           display: "flex",
           flexDirection: "column",
-          gap: 4,
-          borderTop: `1px solid ${theme.border}`,
-          paddingTop: 12,
+          alignItems: "center",
+          gap: 2,
+          backgroundColor: VECTOR_PALETTE.chipBg,
+          border: `1px solid ${VECTOR_PALETTE.chipBorder}`,
+          borderRadius: 6,
+          padding: "7px 12px",
         },
       },
-      h(
-        "span",
-        {
-          style: {
-            fontSize: 12.5,
-            lineHeight: 1.45,
-            fontWeight: 400,
-            color: theme.text,
-          },
-        },
-        "Menara Agung Software Engineering Division is the internal technology and engineering team of PT Menara Agung, the official Main Dealer of Honda motorcycles for West Sumatra, based in Padang."
-      ),
       h(
         "span",
         {
           style: {
             fontSize: 12,
-            lineHeight: 1.4,
-            fontWeight: 400,
-            color: theme.muted,
-          },
-        },
-        "Our division builds and maintains internal business systems and dealer operational tools across the regional network."
-      )
-    ),
-    // Unified Core Tech Stack rows
-    stackGroups.length > 0
-      ? h(
-          "div",
-          {
-            style: {
-              display: "flex",
-              flexDirection: "column",
-              gap: 8,
-              borderTop: `1px solid ${theme.border}`,
-              paddingTop: 12,
-            },
-          },
-          ...stackGroups.map((group) =>
-            h(
-              "div",
-              {
-                style: {
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 12,
-                },
-              },
-              h(
-                "span",
-                {
-                  style: {
-                    fontFamily: "JetBrains Mono",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: theme.muted,
-                    flexShrink: 0,
-                  },
-                },
-                group.label
-              ),
-              h(
-                "div",
-                {
-                  style: {
-                    display: "flex",
-                    flexWrap: "wrap",
-                    justifyContent: "flex-end",
-                    gap: 6,
-                  },
-                },
-                ...group.items.map((item) =>
-                  h(
-                    "span",
-                    {
-                      style: {
-                        fontFamily: "JetBrains Mono",
-                        fontSize: 11,
-                        fontWeight: 600,
-                        color: theme.text,
-                        backgroundColor: theme.cardAlt,
-                        border: `1px solid ${theme.innerBorder}`,
-                        borderRadius: 4,
-                        padding: "3px 9px",
-                      },
-                    },
-                    item
-                  )
-                )
-              )
-            )
-          )
-        )
-      : null
-  );
-
-  return satori(node, { width: SVG_WIDTH, height, fonts });
-}
-
-/**
- * Builds the 3D Isometric Team Delivery Flow SVG (single focal motion element).
- */
-async function buildFlowSvg(theme, fonts) {
-  const height = 266;
-
-  const node = h(
-    "div",
-    {
-      style: {
-        width: SVG_WIDTH,
-        height,
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        backgroundColor: theme.card,
-        border: `1px solid ${theme.border}`,
-        borderRadius: 6,
-        padding: "16px 24px 14px 24px",
-        fontFamily: "Plus Jakarta Sans",
-      },
-    },
-    h(
-      "div",
-      {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          borderBottom: `1px solid ${theme.border}`,
-          paddingBottom: 10,
-        },
-      },
-      h(
-        "span",
-        {
-          style: {
-            fontSize: 13,
             fontWeight: 700,
-            color: theme.text,
+            color: VECTOR_PALETTE.chipText,
           },
         },
-        "Team Delivery Flow"
+        title
       ),
       h(
         "span",
         {
           style: {
-            fontFamily: "JetBrains Mono",
             fontSize: 11,
             fontWeight: 600,
-            color: theme.subtle,
+            color: VECTOR_PALETTE.chipSub,
           },
         },
-        "3 functional units"
+        sub
       )
-    ),
+    );
+
+  const node = h(
+    "div",
+    {
+      style: {
+        width: FLOW_WIDTH,
+        height,
+        display: "flex",
+        flexDirection: "column",
+        justifyContent: "space-between",
+        backgroundColor: "transparent",
+        padding: "12px 18px 8px 18px",
+        fontFamily: "Plus Jakarta Sans",
+      },
+    },
     h(
       "div",
       {
@@ -601,28 +270,13 @@ async function buildFlowSvg(theme, fonts) {
           alignItems: "flex-end",
           justifyContent: "space-between",
           paddingTop: 118,
-          paddingLeft: 18,
-          paddingRight: 18,
+          paddingLeft: 12,
+          paddingRight: 12,
         },
       },
-      h(
-        "div",
-        { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 210, gap: 2 } },
-        h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "01 Management & Spec"),
-        h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "Strategy & Alignment")
-      ),
-      h(
-        "div",
-        { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 220, gap: 2 } },
-        h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "02 Software Engineering"),
-        h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "Build, API & Code Review")
-      ),
-      h(
-        "div",
-        { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 210, gap: 2 } },
-        h("span", { style: { fontSize: 12, fontWeight: 700, color: theme.text } }, "03 IT Support & Helpdesk"),
-        h("span", { style: { fontSize: 11, fontWeight: 600, color: theme.muted } }, "Infrastructure & Reliability")
-      )
+      chip("01 Management & Spec", "Strategy & Alignment", 216),
+      chip("02 Software Engineering", "Build, API & Code Review", 224),
+      chip("03 IT Support & Helpdesk", "Infrastructure & Reliability", 216)
     ),
     h(
       "div",
@@ -630,7 +284,7 @@ async function buildFlowSvg(theme, fonts) {
         style: {
           display: "flex",
           justifyContent: "center",
-          paddingTop: 4,
+          paddingTop: 6,
         },
       },
       h(
@@ -641,11 +295,11 @@ async function buildFlowSvg(theme, fonts) {
             fontFamily: "JetBrains Mono",
             fontSize: 11,
             fontWeight: 600,
-            color: theme.muted,
-            backgroundColor: theme.card,
-            border: `1px solid ${theme.innerBorder}`,
+            color: VECTOR_PALETTE.chipText,
+            backgroundColor: VECTOR_PALETTE.chipBg,
+            border: `1px solid ${VECTOR_PALETTE.chipBorder}`,
             borderRadius: 4,
-            padding: "3px 12px",
+            padding: "3px 14px",
           },
         },
         "Dealer Feedback Loop"
@@ -653,7 +307,7 @@ async function buildFlowSvg(theme, fonts) {
     )
   );
 
-  const baseSvg = await satori(node, { width: SVG_WIDTH, height, fonts });
+  const baseSvg = await satori(node, { width: FLOW_WIDTH, height, fonts });
 
   const isometricOverlay = `
   <style>
@@ -677,45 +331,45 @@ async function buildFlowSvg(theme, fonts) {
     }
   </style>
   <g id="isometric-flow-scene">
-    <g transform="translate(72,54)">
-      <polygon points="85,10 165,46 85,82 5,46" fill="${theme.isoPlate}" stroke="${theme.isoStroke}" stroke-width="1.4"/>
-      <polygon points="5,46 85,82 85,94 5,58" fill="${theme.isoSideL}" stroke="${theme.innerBorder}" stroke-width="1"/>
-      <polygon points="165,46 85,82 85,94 165,58" fill="${theme.isoSideR}" stroke="${theme.isoStroke}" stroke-width="1"/>
-      <polygon points="85,22 122,39 85,56 48,39" fill="${theme.accent}" fill-opacity="0.18" stroke="${theme.accent}" stroke-width="1.3"/>
-      <circle cx="85" cy="39" r="3.5" fill="${theme.accent}"/>
+    <g transform="translate(56,16)">
+      <polygon points="85,10 165,46 85,82 5,46" fill="${VECTOR_PALETTE.isoPlate}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1.4"/>
+      <polygon points="5,46 85,82 85,94 5,58" fill="${VECTOR_PALETTE.isoSideL}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1"/>
+      <polygon points="165,46 85,82 85,94 165,58" fill="${VECTOR_PALETTE.isoSideR}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1"/>
+      <polygon points="85,22 122,39 85,56 48,39" fill="${VECTOR_PALETTE.accent}" fill-opacity="0.25" stroke="${VECTOR_PALETTE.accent}" stroke-width="1.4"/>
+      <circle cx="85" cy="39" r="3.5" fill="${VECTOR_PALETTE.accent}"/>
     </g>
 
-    <path d="M 244 100 L 322 100" stroke="${theme.isoTrack}" stroke-width="2" fill="none"/>
-    <path d="M 244 100 L 322 100" stroke="${theme.accent}" stroke-width="2.2" fill="none" class="ma-pulse"/>
-    <polygon points="325,100 317,96 317,104" fill="${theme.accent}"/>
+    <path d="M 228 62 L 320 62" stroke="${VECTOR_PALETTE.isoTrack}" stroke-width="2" fill="none"/>
+    <path d="M 228 62 L 320 62" stroke="${VECTOR_PALETTE.accent}" stroke-width="2.2" fill="none" class="ma-pulse"/>
+    <polygon points="323,62 315,58 315,66" fill="${VECTOR_PALETTE.accent}"/>
 
-    <g transform="translate(325,46)">
-      <polygon points="95,12 185,54 95,96 5,54" fill="${theme.isoPlate}" stroke="${theme.isoStroke}" stroke-width="1.4"/>
-      <polygon points="5,54 95,96 95,110 5,68" fill="${theme.isoSideL}" stroke="${theme.innerBorder}" stroke-width="1"/>
-      <polygon points="185,54 95,96 95,110 185,68" fill="${theme.isoSideR}" stroke="${theme.isoStroke}" stroke-width="1"/>
-      <polygon points="95,38 134,56 95,74 56,56" fill="${theme.isoNode}" stroke="${theme.isoStroke}" stroke-width="1.1"/>
-      <polygon points="95,21 134,39 95,57 56,39" fill="${theme.isoNode}" stroke="${theme.accent}" stroke-width="1.3"/>
-      <circle cx="84" cy="39" r="2.5" fill="${theme.accent}"/>
-      <circle cx="106" cy="39" r="2.5" fill="${theme.muted}"/>
+    <g transform="translate(325,8)">
+      <polygon points="95,12 185,54 95,96 5,54" fill="${VECTOR_PALETTE.isoPlate}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1.4"/>
+      <polygon points="5,54 95,96 95,110 5,68" fill="${VECTOR_PALETTE.isoSideL}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1"/>
+      <polygon points="185,54 95,96 95,110 185,68" fill="${VECTOR_PALETTE.isoSideR}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1"/>
+      <polygon points="95,38 134,56 95,74 56,56" fill="${VECTOR_PALETTE.isoNode}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1.1"/>
+      <polygon points="95,21 134,39 95,57 56,39" fill="${VECTOR_PALETTE.isoNode}" stroke="${VECTOR_PALETTE.accent}" stroke-width="1.4"/>
+      <circle cx="84" cy="39" r="2.5" fill="${VECTOR_PALETTE.accent}"/>
+      <circle cx="106" cy="39" r="2.5" fill="${VECTOR_PALETTE.chipSub}"/>
     </g>
 
-    <path d="M 516 100 L 594 100" stroke="${theme.isoTrack}" stroke-width="2" fill="none"/>
-    <path d="M 516 100 L 594 100" stroke="${theme.accent}" stroke-width="2.2" fill="none" class="ma-pulse"/>
-    <polygon points="597,100 589,96 589,104" fill="${theme.accent}"/>
+    <path d="M 516 62 L 608 62" stroke="${VECTOR_PALETTE.isoTrack}" stroke-width="2" fill="none"/>
+    <path d="M 516 62 L 608 62" stroke="${VECTOR_PALETTE.accent}" stroke-width="2.2" fill="none" class="ma-pulse"/>
+    <polygon points="611,62 603,58 603,66" fill="${VECTOR_PALETTE.accent}"/>
 
-    <g transform="translate(598,54)">
-      <polygon points="85,10 165,46 85,82 5,46" fill="${theme.isoPlate}" stroke="${theme.isoStroke}" stroke-width="1.4"/>
-      <polygon points="5,46 85,82 85,94 5,58" fill="${theme.isoSideL}" stroke="${theme.innerBorder}" stroke-width="1"/>
-      <polygon points="165,46 85,82 85,94 165,58" fill="${theme.isoSideR}" stroke="${theme.isoStroke}" stroke-width="1"/>
-      <polygon points="64,38 84,48 64,58 44,48" fill="${theme.isoNode}" stroke="${theme.isoStroke}" stroke-width="1.1"/>
-      <polygon points="106,38 126,48 106,58 86,48" fill="${theme.isoNode}" stroke="${theme.accent}" stroke-width="1.3"/>
+    <g transform="translate(614,16)">
+      <polygon points="85,10 165,46 85,82 5,46" fill="${VECTOR_PALETTE.isoPlate}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1.4"/>
+      <polygon points="5,46 85,82 85,94 5,58" fill="${VECTOR_PALETTE.isoSideL}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1"/>
+      <polygon points="165,46 85,82 85,94 165,58" fill="${VECTOR_PALETTE.isoSideR}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1"/>
+      <polygon points="64,38 84,48 64,58 44,48" fill="${VECTOR_PALETTE.isoNode}" stroke="${VECTOR_PALETTE.isoStroke}" stroke-width="1.1"/>
+      <polygon points="106,38 126,48 106,58 86,48" fill="${VECTOR_PALETTE.isoNode}" stroke="${VECTOR_PALETTE.accent}" stroke-width="1.4"/>
     </g>
 
-    <path d="M 683 216 L 683 238 L 512 238" stroke="${theme.isoTrack}" stroke-width="1.4" fill="none"/>
-    <path d="M 683 216 L 683 238 L 512 238" stroke="${theme.accent}" stroke-width="1.8" fill="none" class="ma-pulse-loop"/>
-    <path d="M 328 238 L 157 238 L 157 219" stroke="${theme.isoTrack}" stroke-width="1.4" fill="none"/>
-    <path d="M 328 238 L 157 238 L 157 219" stroke="${theme.accent}" stroke-width="1.8" fill="none" class="ma-pulse-loop"/>
-    <polygon points="157,214 153,221 161,221" fill="${theme.accent}"/>
+    <path d="M 699 182 L 699 216 L 512 216" stroke="${VECTOR_PALETTE.isoTrack}" stroke-width="1.5" fill="none"/>
+    <path d="M 699 182 L 699 216 L 512 216" stroke="${VECTOR_PALETTE.accent}" stroke-width="1.8" fill="none" class="ma-pulse-loop"/>
+    <path d="M 328 216 L 141 216 L 141 186" stroke="${VECTOR_PALETTE.isoTrack}" stroke-width="1.5" fill="none"/>
+    <path d="M 328 216 L 141 216 L 141 186" stroke="${VECTOR_PALETTE.accent}" stroke-width="1.8" fill="none" class="ma-pulse-loop"/>
+    <polygon points="141,180 137,187 145,187" fill="${VECTOR_PALETTE.accent}"/>
   </g>
 `;
 
@@ -723,392 +377,75 @@ async function buildFlowSvg(theme, fonts) {
 }
 
 /**
- * Builds a clean white section strip SVG so section headings match the white card containers.
+ * Renders one <td> cell inside the native GitHub 2-column HTML table.
  */
-async function buildSectionStripSvg(title, subtitle, theme, fonts, isPrimary = false) {
-  const height = isPrimary ? 46 : 38;
-  const node = h(
-    "div",
-    {
-      style: {
-        width: SVG_WIDTH,
-        height,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        backgroundColor: isPrimary ? theme.card : theme.cardAlt,
-        border: `1px solid ${theme.border}`,
-        borderRadius: 6,
-        padding: isPrimary ? "0 20px" : "0 16px",
-        fontFamily: "Plus Jakarta Sans",
-      },
-    },
-    h(
-      "span",
-      {
-        style: {
-          fontSize: isPrimary ? 14 : 12,
-          fontWeight: 700,
-          color: theme.text,
-        },
-      },
-      title
-    ),
-    h(
-      "span",
-      {
-        style: {
-          fontFamily: "JetBrains Mono",
-          fontSize: 11,
-          fontWeight: 600,
-          color: theme.muted,
-        },
-      },
-      subtitle
-    )
-  );
+function renderMemberCellHtml(entry, widthAttr = "420") {
+  const { member, avatarSrc } = entry;
+  const nameEsc = escapeHtml(member.name);
+  const tagEsc = escapeHtml(member.tag || member.role || "Engineer");
+  const detailText = [member.role, member.focus].filter(Boolean).join(" · ");
+  const detailEsc = escapeHtml(detailText);
 
-  return satori(node, { width: SVG_WIDTH, height, fonts });
-}
-
-/**
- * Builds a white footer note SVG card so the private-repo notice also sits on a white surface.
- */
-async function buildFooterSvg(theme, fonts) {
-  const height = 52;
-  const node = h(
-    "div",
-    {
-      style: {
-        width: SVG_WIDTH,
-        height,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 16,
-        backgroundColor: theme.card,
-        border: `1px solid ${theme.border}`,
-        borderRadius: 6,
-        padding: "0 20px",
-        fontFamily: "Plus Jakarta Sans",
-      },
-    },
-    h(
-      "div",
-      {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          gap: 10,
-        },
-      },
-      h(
-        "span",
-        {
-          style: {
-            fontFamily: "JetBrains Mono",
-            fontSize: 11,
-            fontWeight: 700,
-            color: theme.text,
-            backgroundColor: theme.cardAlt,
-            border: `1px solid ${theme.innerBorder}`,
-            borderRadius: 4,
-            padding: "2px 8px",
-          },
-        },
-        "Note"
-      ),
-      h(
-        "span",
-        {
-          style: {
-            fontSize: 12,
-            color: theme.muted,
-          },
-        },
-        "All internal product source code, operational systems, and private repositories belong to PT Menara Agung."
-      )
-    ),
-    h(
-      "span",
-      {
-        style: {
-          fontFamily: "JetBrains Mono",
-          fontSize: 11,
-          fontWeight: 600,
-          color: theme.accent,
-          flexShrink: 0,
-        },
-      },
-      "menara-agung.com"
-    )
-  );
-
-  return satori(node, { width: SVG_WIDTH, height, fonts });
-}
-
-/**
- * Renders an avatar box (Base64 photo if available, crisp initials monogram otherwise).
- */
-function avatarBox(member, avatarUri, theme, size = 48) {
-  if (avatarUri) {
-    return h("img", {
-      src: avatarUri,
-      width: size,
-      height: size,
-      style: {
-        width: size,
-        height: size,
-        borderRadius: 6,
-        border: `1px solid ${theme.innerBorder}`,
-        objectFit: "cover",
-        flexShrink: 0,
-      },
-    });
+  if (member.username) {
+    const cleanUser = member.username.trim().replace(/^@/, "");
+    const profileUrl = `https://github.com/${encodeURIComponent(cleanUser)}`;
+    return [
+      `    <td width="${widthAttr}" valign="middle">`,
+      `      <a href="${profileUrl}"><img align="left" src="${avatarSrc}" width="48" height="48" alt="${nameEsc}" /></a>`,
+      `      <b><a href="${profileUrl}">${nameEsc}</a></b><br />`,
+      `      <code>@${escapeHtml(cleanUser)}</code> · <code>${tagEsc}</code><br />`,
+      `      <sub>${detailEsc}</sub>`,
+      `    </td>`,
+    ].join("\n");
   }
 
-  return h(
-    "div",
-    {
-      style: {
-        width: size,
-        height: size,
-        borderRadius: 6,
-        backgroundColor: theme.cardAlt,
-        border: `1px solid ${theme.innerBorder}`,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        fontFamily: "JetBrains Mono",
-        fontSize: 14,
-        fontWeight: 700,
-        color: theme.text,
-        flexShrink: 0,
-      },
-    },
-    getInitials(member.name)
-  );
+  return [
+    `    <td width="${widthAttr}" valign="middle">`,
+    `      <img align="left" src="${avatarSrc}" width="48" height="48" alt="${nameEsc}" />`,
+    `      <b>${nameEsc}</b><br />`,
+    `      <code>Internal</code> · <code>${tagEsc}</code><br />`,
+    `      <sub>${detailEsc}</sub>`,
+    `    </td>`,
+  ].join("\n");
 }
 
 /**
- * Builds an individual standalone SVG card for one team member.
+ * Builds native Markdown + 2-column HTML tables from team.json.
  */
-async function buildMemberCardSvg(member, indexLabel, avatarUri, isFullWidth, theme, fonts) {
-  const width = isFullWidth ? SVG_WIDTH : HALF_CARD_WIDTH;
-  const height = isFullWidth ? 80 : 92;
-  const handleText = member.username ? `@${member.username.replace(/^@/, "")}` : null;
-  const roleTag = member.tag || member.role || "Engineer";
-  const detailParts = [member.role, member.focus].filter(Boolean);
-
-  if (!handleText && isFullWidth) {
-    detailParts.push("Internal");
-  }
-
-  const node = h(
-    "div",
-    {
-      style: {
-        width,
-        height,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        gap: 12,
-        backgroundColor: theme.card,
-        border: `1px solid ${theme.border}`,
-        borderRadius: 6,
-        padding: isFullWidth ? "14px 18px" : "12px 14px",
-        fontFamily: "Plus Jakarta Sans",
-      },
-    },
-    h(
-      "div",
-      {
-        style: {
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          flex: 1,
-          minWidth: 0,
-        },
-      },
-      avatarBox(member, avatarUri, theme, isFullWidth ? 48 : 46),
-      h(
-        "div",
-        {
-          style: {
-            display: "flex",
-            flexDirection: "column",
-            flex: 1,
-            minWidth: 0,
-            gap: 2,
-          },
-        },
-        h(
-          "div",
-          {
-            style: {
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 8,
-            },
-          },
-          h(
-            "div",
-            {
-              style: {
-                display: "flex",
-                alignItems: "center",
-                gap: 6,
-                minWidth: 0,
-              },
-            },
-            h(
-              "span",
-              {
-                style: {
-                  fontFamily: "JetBrains Mono",
-                  fontSize: 11,
-                  fontWeight: 600,
-                  color: theme.subtle,
-                },
-              },
-              indexLabel
-            ),
-            handleText
-              ? h(
-                  "span",
-                  {
-                    style: {
-                      fontFamily: "JetBrains Mono",
-                      fontSize: 11,
-                      fontWeight: 700,
-                      color: theme.text,
-                    },
-                  },
-                  handleText
-                )
-              : h(
-                  "span",
-                  {
-                    style: {
-                      fontFamily: "JetBrains Mono",
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: theme.muted,
-                    },
-                  },
-                  "internal"
-                )
-          ),
-          !isFullWidth
-            ? h(
-                "span",
-                {
-                  style: {
-                    fontFamily: "JetBrains Mono",
-                    fontSize: 11,
-                    fontWeight: 600,
-                    color: theme.muted,
-                    backgroundColor: theme.cardAlt,
-                    border: `1px solid ${theme.innerBorder}`,
-                    borderRadius: 4,
-                    padding: "2px 7px",
-                    flexShrink: 0,
-                  },
-                },
-                roleTag
-              )
-            : null
-        ),
-        h(
-          "span",
-          {
-            style: {
-              fontSize: isFullWidth ? 14 : 13,
-              fontWeight: 700,
-              color: theme.text,
-              marginTop: 1,
-            },
-          },
-          member.name
-        ),
-        h(
-          "span",
-          {
-            style: {
-              fontSize: 11,
-              lineHeight: 1.3,
-              fontWeight: 400,
-              color: theme.muted,
-            },
-          },
-          detailParts.join(" · ")
-        )
-      )
-    ),
-    isFullWidth
-      ? h(
-          "span",
-          {
-            style: {
-              fontFamily: "JetBrains Mono",
-              fontSize: 11,
-              fontWeight: 600,
-              color: theme.muted,
-              backgroundColor: theme.cardAlt,
-              border: `1px solid ${theme.innerBorder}`,
-              borderRadius: 4,
-              padding: "4px 10px",
-              flexShrink: 0,
-            },
-          },
-          roleTag
-        )
-      : null
-  );
-
-  return satori(node, { width, height, fonts });
-}
-
-/**
- * Wraps a light-mode card SVG inside a clickable GitHub profile link when username exists.
- */
-function renderCardHtml(cardMeta) {
-  const widthAttr = cardMeta.isFullWidth ? "100%" : "408";
-  const img = `<img src="./assets/cards/${cardMeta.file}" width="${widthAttr}" alt="${cardMeta.member.name}" />`;
-
-  if (cardMeta.member.username) {
-    const cleanUser = encodeURIComponent(cardMeta.member.username.trim().replace(/^@/, ""));
-    return `<a href="https://github.com/${cleanUser}">${img}</a>`;
-  }
-
-  return img;
-}
-
-/**
- * Builds the clickable per-member cards markup with white SVG section headers.
- */
-function buildReadmeCardsBlock(cardEntries) {
+function buildReadmeTeamBlock(entries) {
   const groups = [
-    { key: "management", headerFile: "header-management.svg", title: "Management" },
-    { key: "engineering", headerFile: "header-engineering.svg", title: "Software Engineering" },
-    { key: "support", headerFile: "header-support.svg", title: "IT Support & Helpdesk" },
+    { key: "management", title: "Management" },
+    { key: "engineering", title: "Software Engineering" },
+    { key: "support", title: "IT Support & Helpdesk" },
   ];
 
   const blocks = [];
   for (const group of groups) {
-    const items = cardEntries.filter((entry) => entry.stage === group.key);
+    const items = entries.filter((e) => e.stage === group.key);
     if (items.length === 0) continue;
 
-    blocks.push(`<img src="./assets/cards/${group.headerFile}" width="100%" alt="${group.title} (${items.length})" />`);
+    blocks.push(`### ${group.title} (${items.length})`);
     blocks.push("");
-    if (group.key === "engineering") {
-      blocks.push(`<p>\n${items.map(renderCardHtml).join("\n")}\n</p>`);
+    blocks.push(`<table>`);
+
+    if (items.length === 1) {
+      blocks.push(`  <tr>`);
+      blocks.push(renderMemberCellHtml(items[0], "840"));
+      blocks.push(`  </tr>`);
     } else {
-      blocks.push(items.map(renderCardHtml).join("\n\n"));
+      for (let i = 0; i < items.length; i += 2) {
+        blocks.push(`  <tr>`);
+        blocks.push(renderMemberCellHtml(items[i], "420"));
+        if (items[i + 1]) {
+          blocks.push(renderMemberCellHtml(items[i + 1], "420"));
+        } else {
+          blocks.push(`    <td width="420" valign="middle"><sub><b>${items.length} Active Members</b><br />Synced from <code>team.json</code></sub></td>`);
+        }
+        blocks.push(`  </tr>`);
+      }
     }
+
+    blocks.push(`</table>`);
     blocks.push("");
   }
 
@@ -1122,7 +459,7 @@ function buildReadmeCardsBlock(cardEntries) {
 /**
  * Updates README.md between TEAM-LINKS markers while preserving surrounding content.
  */
-async function syncReadme(cardEntries) {
+async function syncReadme(entries) {
   let readme;
   try {
     readme = await fs.readFile(README_PATH, "utf8");
@@ -1141,7 +478,7 @@ async function syncReadme(cardEntries) {
     throw new Error(`Missing or malformed markers (${LINK_START_MARKER} ... ${LINK_END_MARKER}) in README.md`);
   }
 
-  const replacement = buildReadmeCardsBlock(cardEntries);
+  const replacement = buildReadmeTeamBlock(entries);
   const updated =
     readme.slice(0, startIdx) +
     replacement +
@@ -1149,21 +486,30 @@ async function syncReadme(cardEntries) {
 
   if (updated !== readme) {
     await fs.writeFile(README_PATH, updated, "utf8");
-    console.log("[readme] Updated clickable member cards block in README.md.");
+    console.log("[readme] Updated native team tables in README.md.");
   } else {
-    console.log("[readme] README.md member cards already up to date.");
+    console.log("[readme] README.md team tables already up to date.");
   }
 }
 
 async function main() {
   await fs.mkdir(ASSETS_DIR, { recursive: true });
   await fs.rm(CARDS_DIR, { recursive: true, force: true });
-  await fs.mkdir(CARDS_DIR, { recursive: true });
+  await fs.rm(AVATARS_DIR, { recursive: true, force: true });
+  await fs.mkdir(AVATARS_DIR, { recursive: true });
 
   await Promise.all(
-    ["hero-light.svg", "hero-dark.svg", "flow-light.svg", "flow-dark.svg", "team-light.svg", "team-dark.svg"].map((f) =>
-      fs.rm(path.join(ASSETS_DIR, f), { force: true })
-    )
+    [
+      "hero.svg",
+      "team-header.svg",
+      "footer.svg",
+      "hero-light.svg",
+      "hero-dark.svg",
+      "flow-light.svg",
+      "flow-dark.svg",
+      "team-light.svg",
+      "team-dark.svg",
+    ].map((f) => fs.rm(path.join(ASSETS_DIR, f), { force: true }))
   );
 
   const rawTeam = await fs.readFile(TEAM_PATH, "utf8");
@@ -1175,53 +521,44 @@ async function main() {
   const engineering = activeMembers.filter((m) => normalizeStage(m.stage) === "engineering");
   const orderedMembers = [...management, ...engineering, ...support];
 
-  const [fonts, logoUri] = await Promise.all([loadFonts(), loadOptionalLogo()]);
-
-  const avatarEntries = await Promise.all(
-    orderedMembers.map(async (member) => [member, await resolveMemberAvatarDataUri(member)])
-  );
-  const avatarMap = new Map(avatarEntries);
-
-  const [heroSvg, flowSvg, teamHeaderSvg, footerSvg, mgmtStrip, engStrip, supStrip] = await Promise.all([
-    buildHeroSvg(config, activeMembers.length, logoUri, LIGHT_THEME, fonts),
-    buildFlowSvg(LIGHT_THEME, fonts),
-    buildSectionStripSvg("Engineering Team", "Click a card to open GitHub profile", LIGHT_THEME, fonts, true),
-    buildFooterSvg(LIGHT_THEME, fonts),
-    buildSectionStripSvg(`Management (${management.length})`, "IT Leadership", LIGHT_THEME, fonts, false),
-    buildSectionStripSvg(`Software Engineering (${engineering.length})`, "Web, Mobile & DevOps", LIGHT_THEME, fonts, false),
-    buildSectionStripSvg(`IT Support & Helpdesk (${support.length})`, "Infrastructure & Operations", LIGHT_THEME, fonts, false),
-  ]);
+  const fonts = await loadFonts();
+  const [flowSvg, crestSvg] = await Promise.all([buildFlowSvg(fonts), Promise.resolve(buildCrestSvg())]);
 
   await Promise.all([
-    fs.writeFile(path.join(ASSETS_DIR, "hero.svg"), heroSvg, "utf8"),
     fs.writeFile(path.join(ASSETS_DIR, "flow.svg"), flowSvg, "utf8"),
-    fs.writeFile(path.join(ASSETS_DIR, "team-header.svg"), teamHeaderSvg, "utf8"),
-    fs.writeFile(path.join(ASSETS_DIR, "footer.svg"), footerSvg, "utf8"),
-    fs.writeFile(path.join(CARDS_DIR, "header-management.svg"), mgmtStrip, "utf8"),
-    fs.writeFile(path.join(CARDS_DIR, "header-engineering.svg"), engStrip, "utf8"),
-    fs.writeFile(path.join(CARDS_DIR, "header-support.svg"), supStrip, "utf8"),
+    fs.writeFile(path.join(ASSETS_DIR, "crest.svg"), crestSvg, "utf8"),
   ]);
 
-  const cardEntries = await Promise.all(
+  let generatedInitialsCount = 0;
+  const entries = await Promise.all(
     orderedMembers.map(async (member, idx) => {
       const stage = normalizeStage(member.stage);
-      const isFullWidth = stage !== "engineering";
-      const numStr = String(idx + 1).padStart(2, "0");
-      const slug = toSafeSlug(member.username || member.name);
-      const file = `${numStr}-${slug}.svg`;
-      const avatarUri = avatarMap.get(member);
+      const localRel = await findLocalAvatarPath(member);
+      let avatarSrc = localRel;
 
-      const svg = await buildMemberCardSvg(member, `#${numStr}`, avatarUri, isFullWidth, LIGHT_THEME, fonts);
-      await fs.writeFile(path.join(CARDS_DIR, file), svg, "utf8");
+      if (!avatarSrc && member.username) {
+        const cleanUser = member.username.trim().replace(/^@/, "");
+        avatarSrc = `https://github.com/${encodeURIComponent(cleanUser)}.png?size=120`;
+      }
 
-      return { member, stage, isFullWidth, file };
+      if (!avatarSrc) {
+        const numStr = String(idx + 1).padStart(2, "0");
+        const slug = toSafeSlug(member.name);
+        const fileName = `${numStr}-${slug}.svg`;
+        const svg = await buildInitialsAvatarSvg(member, fonts);
+        await fs.writeFile(path.join(AVATARS_DIR, fileName), svg, "utf8");
+        avatarSrc = `./assets/avatars/${fileName}`;
+        generatedInitialsCount += 1;
+      }
+
+      return { member, stage, avatarSrc };
     })
   );
 
-  await syncReadme(cardEntries);
+  await syncReadme(entries);
 
   console.log(
-    `[done] Generated unified white SVGs (hero, flow, team-header, footer, 3 unit headers, ${cardEntries.length} clickable cards).`
+    `[done] Generated crest.svg, transparent flow.svg, and ${generatedInitialsCount} fallback avatar SVGs for ${orderedMembers.length} active members.`
   );
 }
 
