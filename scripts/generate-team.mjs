@@ -256,8 +256,8 @@ function vectorCrest(theme) {
   return h(
     "svg",
     {
-      width: 60,
-      height: 60,
+      width: 56,
+      height: 56,
       viewBox: "0 0 64 64",
       fill: "none",
     },
@@ -294,13 +294,14 @@ function normalizeStackGroups(coreStack) {
 }
 
 /**
- * Builds the Header SVG via Satori with a single restrained crimson top accent rule.
+ * Builds the main white Header SVG including division overview and full Core Tech Stack.
  */
 async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
   const stackGroups = normalizeStackGroups(config.coreStack);
-  const topRowHeight = 96;
-  const stackSectionHeight = stackGroups.length > 0 ? 16 + stackGroups.length * 34 : 0;
-  const height = topRowHeight + stackSectionHeight + (stackGroups.length > 0 ? 12 : 0);
+  const topRowHeight = 92;
+  const overviewHeight = 76;
+  const stackSectionHeight = stackGroups.length > 0 ? 18 + stackGroups.length * 34 : 0;
+  const height = topRowHeight + overviewHeight + stackSectionHeight;
 
   const node = h(
     "div",
@@ -319,6 +320,7 @@ async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
         fontFamily: "Plus Jakarta Sans",
       },
     },
+    // Top identity bar
     h(
       "div",
       {
@@ -386,19 +388,80 @@ async function buildHeroSvg(config, activeCount, logoUri, theme, fonts) {
         )
       ),
       h(
-        "span",
+        "div",
         {
           style: {
-            fontFamily: "JetBrains Mono",
-            fontSize: 11,
-            fontWeight: 600,
-            color: theme.subtle,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "flex-end",
+            gap: 3,
             flexShrink: 0,
           },
         },
-        `${activeCount} active members · internal platforms`
+        h(
+          "span",
+          {
+            style: {
+              fontFamily: "JetBrains Mono",
+              fontSize: 11,
+              fontWeight: 600,
+              color: theme.subtle,
+            },
+          },
+          `${activeCount} active members · internal platforms`
+        ),
+        h(
+          "span",
+          {
+            style: {
+              fontFamily: "JetBrains Mono",
+              fontSize: 11,
+              fontWeight: 600,
+              color: theme.accent,
+            },
+          },
+          "menara-agung.com"
+        )
       )
     ),
+    // Division overview (kept inside the white container rather than bare dark Markdown text)
+    h(
+      "div",
+      {
+        style: {
+          display: "flex",
+          flexDirection: "column",
+          gap: 4,
+          borderTop: `1px solid ${theme.border}`,
+          paddingTop: 12,
+        },
+      },
+      h(
+        "span",
+        {
+          style: {
+            fontSize: 12.5,
+            lineHeight: 1.45,
+            fontWeight: 400,
+            color: theme.text,
+          },
+        },
+        "Menara Agung Software Engineering Division is the internal technology and engineering team of PT Menara Agung, the official Main Dealer of Honda motorcycles for West Sumatra, based in Padang."
+      ),
+      h(
+        "span",
+        {
+          style: {
+            fontSize: 12,
+            lineHeight: 1.4,
+            fontWeight: 400,
+            color: theme.muted,
+          },
+        },
+        "Our division builds and maintains internal business systems and dealer operational tools across the regional network."
+      )
+    ),
+    // Unified Core Tech Stack rows
     stackGroups.length > 0
       ? h(
           "div",
@@ -660,6 +723,131 @@ async function buildFlowSvg(theme, fonts) {
 }
 
 /**
+ * Builds a clean white section strip SVG so section headings match the white card containers.
+ */
+async function buildSectionStripSvg(title, subtitle, theme, fonts, isPrimary = false) {
+  const height = isPrimary ? 46 : 38;
+  const node = h(
+    "div",
+    {
+      style: {
+        width: SVG_WIDTH,
+        height,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        backgroundColor: isPrimary ? theme.card : theme.cardAlt,
+        border: `1px solid ${theme.border}`,
+        borderRadius: 6,
+        padding: isPrimary ? "0 20px" : "0 16px",
+        fontFamily: "Plus Jakarta Sans",
+      },
+    },
+    h(
+      "span",
+      {
+        style: {
+          fontSize: isPrimary ? 14 : 12,
+          fontWeight: 700,
+          color: theme.text,
+        },
+      },
+      title
+    ),
+    h(
+      "span",
+      {
+        style: {
+          fontFamily: "JetBrains Mono",
+          fontSize: 11,
+          fontWeight: 600,
+          color: theme.muted,
+        },
+      },
+      subtitle
+    )
+  );
+
+  return satori(node, { width: SVG_WIDTH, height, fonts });
+}
+
+/**
+ * Builds a white footer note SVG card so the private-repo notice also sits on a white surface.
+ */
+async function buildFooterSvg(theme, fonts) {
+  const height = 52;
+  const node = h(
+    "div",
+    {
+      style: {
+        width: SVG_WIDTH,
+        height,
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        gap: 16,
+        backgroundColor: theme.card,
+        border: `1px solid ${theme.border}`,
+        borderRadius: 6,
+        padding: "0 20px",
+        fontFamily: "Plus Jakarta Sans",
+      },
+    },
+    h(
+      "div",
+      {
+        style: {
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+        },
+      },
+      h(
+        "span",
+        {
+          style: {
+            fontFamily: "JetBrains Mono",
+            fontSize: 11,
+            fontWeight: 700,
+            color: theme.text,
+            backgroundColor: theme.cardAlt,
+            border: `1px solid ${theme.innerBorder}`,
+            borderRadius: 4,
+            padding: "2px 8px",
+          },
+        },
+        "Note"
+      ),
+      h(
+        "span",
+        {
+          style: {
+            fontSize: 12,
+            color: theme.muted,
+          },
+        },
+        "All internal product source code, operational systems, and private repositories belong to PT Menara Agung."
+      )
+    ),
+    h(
+      "span",
+      {
+        style: {
+          fontFamily: "JetBrains Mono",
+          fontSize: 11,
+          fontWeight: 600,
+          color: theme.accent,
+          flexShrink: 0,
+        },
+      },
+      "menara-agung.com"
+    )
+  );
+
+  return satori(node, { width: SVG_WIDTH, height, fonts });
+}
+
+/**
  * Renders an avatar box (Base64 photo if available, crisp initials monogram otherwise).
  */
 function avatarBox(member, avatarUri, theme, size = 48) {
@@ -704,7 +892,6 @@ function avatarBox(member, avatarUri, theme, size = 48) {
 
 /**
  * Builds an individual standalone SVG card for one team member.
- * Full-width (840px) for management/support; half-width (414px) for engineering grid.
  */
 async function buildMemberCardSvg(member, indexLabel, avatarUri, isFullWidth, theme, fonts) {
   const width = isFullWidth ? SVG_WIDTH : HALF_CARD_WIDTH;
@@ -901,13 +1088,13 @@ function renderCardHtml(cardMeta) {
 }
 
 /**
- * Builds the clickable per-member cards markup injected into README.md.
+ * Builds the clickable per-member cards markup with white SVG section headers.
  */
 function buildReadmeCardsBlock(cardEntries) {
   const groups = [
-    { key: "management", title: "Management" },
-    { key: "engineering", title: "Software Engineering" },
-    { key: "support", title: "IT Support & Helpdesk" },
+    { key: "management", headerFile: "header-management.svg", title: "Management" },
+    { key: "engineering", headerFile: "header-engineering.svg", title: "Software Engineering" },
+    { key: "support", headerFile: "header-support.svg", title: "IT Support & Helpdesk" },
   ];
 
   const blocks = [];
@@ -915,7 +1102,7 @@ function buildReadmeCardsBlock(cardEntries) {
     const items = cardEntries.filter((entry) => entry.stage === group.key);
     if (items.length === 0) continue;
 
-    blocks.push(`### ${group.title} (${items.length})`);
+    blocks.push(`<img src="./assets/cards/${group.headerFile}" width="100%" alt="${group.title} (${items.length})" />`);
     blocks.push("");
     if (group.key === "engineering") {
       blocks.push(`<p>\n${items.map(renderCardHtml).join("\n")}\n</p>`);
@@ -973,7 +1160,6 @@ async function main() {
   await fs.rm(CARDS_DIR, { recursive: true, force: true });
   await fs.mkdir(CARDS_DIR, { recursive: true });
 
-  // Clean up legacy dual-theme SVGs if present
   await Promise.all(
     ["hero-light.svg", "hero-dark.svg", "flow-light.svg", "flow-dark.svg", "team-light.svg", "team-dark.svg"].map((f) =>
       fs.rm(path.join(ASSETS_DIR, f), { force: true })
@@ -996,14 +1182,24 @@ async function main() {
   );
   const avatarMap = new Map(avatarEntries);
 
-  const [heroSvg, flowSvg] = await Promise.all([
+  const [heroSvg, flowSvg, teamHeaderSvg, footerSvg, mgmtStrip, engStrip, supStrip] = await Promise.all([
     buildHeroSvg(config, activeMembers.length, logoUri, LIGHT_THEME, fonts),
     buildFlowSvg(LIGHT_THEME, fonts),
+    buildSectionStripSvg("Engineering Team", "Click a card to open GitHub profile", LIGHT_THEME, fonts, true),
+    buildFooterSvg(LIGHT_THEME, fonts),
+    buildSectionStripSvg(`Management (${management.length})`, "IT Leadership", LIGHT_THEME, fonts, false),
+    buildSectionStripSvg(`Software Engineering (${engineering.length})`, "Web, Mobile & DevOps", LIGHT_THEME, fonts, false),
+    buildSectionStripSvg(`IT Support & Helpdesk (${support.length})`, "Infrastructure & Operations", LIGHT_THEME, fonts, false),
   ]);
 
   await Promise.all([
     fs.writeFile(path.join(ASSETS_DIR, "hero.svg"), heroSvg, "utf8"),
     fs.writeFile(path.join(ASSETS_DIR, "flow.svg"), flowSvg, "utf8"),
+    fs.writeFile(path.join(ASSETS_DIR, "team-header.svg"), teamHeaderSvg, "utf8"),
+    fs.writeFile(path.join(ASSETS_DIR, "footer.svg"), footerSvg, "utf8"),
+    fs.writeFile(path.join(CARDS_DIR, "header-management.svg"), mgmtStrip, "utf8"),
+    fs.writeFile(path.join(CARDS_DIR, "header-engineering.svg"), engStrip, "utf8"),
+    fs.writeFile(path.join(CARDS_DIR, "header-support.svg"), supStrip, "utf8"),
   ]);
 
   const cardEntries = await Promise.all(
@@ -1025,7 +1221,7 @@ async function main() {
   await syncReadme(cardEntries);
 
   console.log(
-    `[done] Generated light-only hero.svg, flow.svg + ${cardEntries.length} clickable member card SVGs (${management.length} management, ${engineering.length} engineering, ${support.length} support).`
+    `[done] Generated unified white SVGs (hero, flow, team-header, footer, 3 unit headers, ${cardEntries.length} clickable cards).`
   );
 }
 
