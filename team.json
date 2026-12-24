@@ -1,0 +1,118 @@
+{
+  "organization": "PT Menara Agung",
+  "division": "Software Engineering Division",
+  "location": "Padang, West Sumatra",
+  "website": "https://menara-agung.com",
+  "coreStack": ["Laravel", "Inertia", "React", "React Native", "Expo", "Go"],
+  "members": [
+    {
+      "name": "Kusnady Liong",
+      "username": null,
+      "avatar": "assets/img/kusnady.jpg",
+      "role": "IT Manager",
+      "focus": "Strategy & Dealer Alignment",
+      "tag": "IT Manager",
+      "stage": "management",
+      "active": true
+    },
+    {
+      "name": "Muhammad Fahrezi Rahmadani",
+      "username": "muhamad-fahrezi",
+      "role": "Software Engineer",
+      "focus": "",
+      "tag": "Web",
+      "stage": "engineering",
+      "active": true
+    },
+    {
+      "name": "Trio Naldo",
+      "username": "MI1Atrionaldo",
+     "role": "Software Engineer",
+      "focus": "",
+      "tag": "Web",
+      "stage": "engineering",
+      "active": true
+    },
+    {
+      "name": "Hendra Cahyo Setiawan",
+      "username": "Hendrasetyawan1945",
+      "role": "DevOps Engineer",
+      "focus": "",
+      "tag": "MAS FUAD",
+      "stage": "devops",
+      "active": true
+    },
+    {
+      "name": "Surya Sahputra",
+      "username": "suryaoke",
+      "role": "Software Engineer",
+      "focus": "",
+      "tag": "Web",
+      "stage": "engineering",
+      "active": true
+    },
+    {
+      "name": "Rafi Chandra",
+      "username": "chandrarafi",
+      "role": "Software Engineer",
+      "focus": "",
+      "tag": "Web",
+      "stage": "engineering",
+      "active": true
+    },
+    {
+      "name": "Pramudito Metra",
+      "username": "Pramtoxz",
+     "role": "Software Engineer",
+      "focus": "",
+      "tag": "Mobile",
+      "stage": "engineering",
+      "active": true
+    },
+    {
+      "name": "Muhammad Fakhri",
+      "username": null,
+     "role": "IT Support",
+      "focus": "",
+      "tag": "Support",
+      "stage": "support",
+      "active": true
+    },
+    {
+      "name": "Anjeli Masrizal Putri",
+      "username": "AnjeliMasrizalPutri",
+      "role": "Helpdesk",
+      "focus": "",
+      "tag": "Helpdesk",
+      "stage": "helpdeks",
+      "active": true
+    },
+    {
+      "name": "Orry Frasetyo",
+      "username": "orrydev",
+      "role": "Software Engineer",
+      "focus": "",
+      "tag": "Fullstack",
+      "stage": "engineering",
+      "active": true
+    },
+    {
+      "name": "Dzul Fauzi",
+      "username": "dzulaji",
+      "role": "Software Engineer",
+      "focus": "",
+      "tag": "Web",
+      "stage": "engineering",
+      "active": true
+    },
+    {
+      "name": "Rizieq Fazari",
+      "username": null,
+      "role": "Software Engineer",
+      "focus": "",
+      "tag": "Web",
+      "stage": "engineering",
+      "active": true
+    }
+  ]
+}

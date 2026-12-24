@@ -1,0 +1,15 @@
+{
+  "name": "it-ma-dev-profile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "GitHub profile assets and team roster generator for Menara Agung Software Engineering Division.",
+  "scripts": {
+    "generate": "node scripts/generate-team.mjs"
+  },
+  "dependencies": {
+    "@fontsource/jetbrains-mono": "^5.2.5",
+    "@fontsource/plus-jakarta-sans": "^5.2.5",
+    "satori": "^0.12.2"
+  }
+}
