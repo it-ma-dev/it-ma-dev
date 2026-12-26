@@ -49,7 +49,6 @@
 ## Engineering Team
 
 <!-- TEAM-LINKS:START -->
-
 ### Management (1)
 
 <table>
@@ -84,7 +83,7 @@
     <td width="420" valign="middle">
       <a href="https://github.com/Hendrasetyawan1945"><img align="left" src="https://github.com/Hendrasetyawan1945.png?size=120" width="48" height="48" alt="Hendra Cahyo Setiawan" /></a>
       <b><a href="https://github.com/Hendrasetyawan1945">Hendra Cahyo Setiawan</a></b><br />
-      <code>@Hendrasetyawan1945</code> · <code>MAS FUAD</code><br />
+      <code>@Hendrasetyawan1945</code> · <code>DevOps</code><br />
       <sub>DevOps Engineer</sub>
     </td>
     <td width="420" valign="middle">
@@ -124,12 +123,12 @@
   </tr>
   <tr>
     <td width="420" valign="middle">
-      <img align="left" src="./assets/avatars/10-rizieq-fazari.svg" width="48" height="48" alt="Rizieq Fazari" />
-      <b>Rizieq Fazari</b><br />
-      <code>Internal</code> · <code>Web</code><br />
+      <a href="https://github.com/Riztech23"><img align="left" src="https://github.com/Riztech23.png?size=120" width="48" height="48" alt="Rizieq Fazari" /></a>
+      <b><a href="https://github.com/Riztech23">Rizieq Fazari</a></b><br />
+      <code>@Riztech23</code> · <code>Web</code><br />
       <sub>Software Engineer</sub>
     </td>
-    <td width="420" valign="middle"><sub><b>9 Active Members</b><br /></code></sub></td>
+    <td width="420" valign="middle"><sub><b>9 Active Members</b><br />Synced from <code>team.json</code></sub></td>
   </tr>
 </table>
 
